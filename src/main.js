@@ -10,9 +10,8 @@ const camera = new Camera(VIEW_W, bg.worldW);
 
 // 캐릭터 자리 표시 (그림은 없고 위치/크기만). 나중에 진짜 캐릭터로 교체.
 const actor = { x: 200, w: 28, h: 64, vx: 0, facing: 1, walkT: 0 };
-// 주인공 비율 비교용: 숫자키 3 = 3등신, 2 = 2등신
-const heroSprites = { 3: new Sprite('hero', 0, 3), 2: new Sprite('hero', 0, 2) };
-let heroRatio = 3;
+// 주인공 (3등신 확정)
+const heroSprite = new Sprite('hero', 0);
 camera.snap(actor.x);
 
 const input = { left: false, right: false };
@@ -21,8 +20,6 @@ const keys = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'righ
 addEventListener('keydown', e => {
   if (keys[e.code]) { input[keys[e.code]] = true; e.preventDefault(); }
   if (e.code === 'KeyH') enterExit();
-  if (e.code === 'Digit3') heroRatio = 3;
-  if (e.code === 'Digit2') heroRatio = 2;
   if (e.code === 'KeyT') stages.forEach(s => s.toggleTrain());
   if (e.code === 'F1') { debug = !debug; e.preventDefault(); }
 });
@@ -224,7 +221,7 @@ function frame(now) {
   // 캐릭터 자리 표시
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.fillRect(Math.round(actor.x - camX) - 12, FLOOR_Y - 1, 24, 3);   // 발밑 그림자
-  heroSprites[heroRatio].draw(ctx, actor.x - camX, FLOOR_Y, actor.facing, actor.walkT);
+  heroSprite.draw(ctx, actor.x - camX, FLOOR_Y, actor.facing, actor.walkT);
   bg.drawFront(ctx, camX);
   // 맵 바깥은 검게
   ctx.fillStyle = '#000';
@@ -256,4 +253,4 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-window.__game = { heroSprites, setRatio: r => { heroRatio = r; }, get bg() { return bg; }, camera, actor, stages, get stageIndex() { return stageIndex; } };
+window.__game = { heroSprite, get bg() { return bg; }, camera, actor, stages, get stageIndex() { return stageIndex; } };

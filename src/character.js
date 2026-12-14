@@ -1,6 +1,6 @@
 // 주인공 스프라이트 (64px 높이, 무기 없음). 오른쪽을 보는 모습으로 그리고 왼쪽은 좌우 반전.
 // 각성하면 외모가 바뀌므로 캐릭터마다 forms(각성 단계) 목록을 두고 단계별로 그리는 함수를 바꿔 낀다.
-// 지금은 기본 모습 하나를 3등신 / 2등신 두 가지 비율로 그려 비교한다.
+// 비율은 3등신 (머리 약 21px).
 const CHAR_PAL = {
   ol: '#0b0d12',                                  // 외곽선
   hair: '#15161c', hairHi: '#2e3344',
@@ -43,36 +43,12 @@ function drawHero3(r, frame) {   // 3등신: 머리 약 21px
   r(12, 2 + y, 6, 1, P.hairHi); r(19, 3 + y, 3, 1, P.hairHi);
 }
 
-function drawHero2(r, frame) {   // 2등신: 머리 약 30px
-  const P = CHAR_PAL, [la, lb] = legOffsets(frame), bob = frame ? 1 : 0;
-  r(10 + la, 48, 5, 12, P.pantsLo); r(17 + lb, 48, 5, 12, P.pants);
-  r(9 + la, 59, 7, 4, P.shoe); r(16 + lb, 59, 8, 4, P.shoe); r(18 + lb, 59, 4, 1, P.shoeHi);
-  const y = bob;
-  r(6, 31 + y, 4, 13, P.jacketLo); r(6, 43 + y, 4, 3, P.skinLo);
-  r(9, 29 + y, 14, 20, P.jacket); r(9, 29 + y, 2, 20, P.jacketLo);
-  r(13, 29 + y, 6, 7, P.shirt); r(13, 29 + y, 1, 7, P.shirtLo);
-  r(15, 30 + y, 2, 7, P.tie); r(15, 37 + y, 2, 1, P.tieLo);
-  r(12, 31 + y, 1, 6, P.jacketHi); r(19, 31 + y, 1, 6, P.jacketHi);
-  r(9, 47 + y, 14, 2, P.jacketLo);
-  r(21, 31 + y, 4, 13, P.jacket); r(24, 31 + y, 1, 13, P.jacketLo); r(21, 43 + y, 4, 3, P.skin);
-  // 큰 얼굴
-  r(6, 9 + y, 21, 19, P.skin); r(6, 25 + y, 21, 3, P.skinLo); r(5, 15 + y, 2, 6, P.skinLo);
-  r(20, 15 + y, 3, 5, P.eye); r(12, 15 + y, 3, 5, P.eye); r(20, 15 + y, 1, 2, P.eyeHi); r(12, 15 + y, 1, 2, P.eyeHi);
-  r(18, 23 + y, 4, 1, P.mouth);
-  // 머리카락
-  r(4, 1 + y, 25, 11, P.hair); r(3, 4 + y, 3, 14, P.hair); r(27, 4 + y, 3, 8, P.hair);
-  r(7, 0 + y, 4, 1, P.hair); r(14, 0 + y, 5, 1, P.hair); r(23, 0 + y, 3, 1, P.hair);
-  r(7, 12 + y, 3, 2, P.hair); r(12, 12 + y, 4, 2, P.hair); r(18, 12 + y, 3, 1, P.hair); r(23, 12 + y, 3, 2, P.hair);
-  r(4, 12 + y, 3, 7, P.hair);
-  r(9, 2 + y, 8, 1, P.hairHi); r(19, 3 + y, 5, 1, P.hairHi);
-}
-
 // 캐릭터 정의: 각성 단계(forms)마다 비율별 그리기 함수
 const CHARACTERS = {
   hero: {
     name: '주인공',
     forms: [
-      { name: '기본', draw: { 3: drawHero3, 2: drawHero2 } },
+      { name: '기본', draw: drawHero3 },
       // 각성 단계는 웹툰 진행에 맞춰 여기에 추가
     ],
   },
@@ -92,9 +68,9 @@ function bakeSprite(drawFn, frame) {
 }
 
 class Sprite {
-  constructor(charId, formIndex, ratio) {
+  constructor(charId, formIndex) {
     const form = CHARACTERS[charId].forms[formIndex];
-    this.frames = [0, 1, 0, 2].map(f => bakeSprite(form.draw[ratio], f));
+    this.frames = [0, 1, 0, 2].map(f => bakeSprite(form.draw, f));
   }
   draw(ctx, footX, footY, facing, walkT) {
     const img = this.frames[walkT ? Math.floor(walkT) % 4 : 0];
