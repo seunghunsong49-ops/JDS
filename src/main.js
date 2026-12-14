@@ -51,7 +51,7 @@ function drawMinimap() {
 
 // 맵 끝 연결문에 붙은 채로 계속 걸으면 다음(이전) 스테이지로 넘어간다
 const fade = { t: 0, dir: 0, next: 0, enterX: 0 };
-let banner = 2.5;   // 스테이지 이름 표시 시간
+let banner = 3;   // 스테이지 제목 표시 시간 (3초 후 사라짐, 마지막 0.5초 동안 흐려짐)
 let bannerMsg = null;
 
 // 원고지 제목: 한 글자씩 네모 칸에 넣고, 위아래로 원고지 특유의 좁은 띠를 둔다. 선과 글자는 같은 색.
@@ -195,7 +195,7 @@ function updateFade(dt) {
     camera.worldW = bg.worldW;
     actor.x = fade.enterX; actor.vx = 0;
     camera.snap(actor.x);
-    banner = fade.msg ? 2 : 2.5; bannerMsg = fade.msg || null; fade.msg = null;
+    banner = fade.msg ? 2 : 3; bannerMsg = fade.msg || null; fade.msg = null;
   } else if (fade.t <= 0) { fade.t = 0; fade.dir = 0; }
 }
 
