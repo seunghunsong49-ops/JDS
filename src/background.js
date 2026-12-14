@@ -24,225 +24,253 @@ const CAR_W = CAR_LAYOUT.reduce((s, p) => s + p[1], 0);
 const CAR_COUNT = 3;
 const WORLD_W = CAR_W * CAR_COUNT;
 
+// 밤 지하철 팔레트: 채도 낮은 푸른 회색, 어두운 남색 좌석, 차가운 형광등
+const P = {
+  ceil: '#141823', ceilEdge: '#232a3a', tube: '#e2f6ff', tubeEdge: '#9fd0ea', tubeOff: '#2a3242',
+  wall: '#4b576d', wallHi: '#5b677e', wallLo: '#3a4457',
+  frame: '#76839a', frameHi: '#93a0b6',
+  ad: '#353f53', adInk: ['#56637c', '#62708a', '#4b5870', '#6b6070'],
+  stripe: '#9a5a2e', stripeLo: '#6e3f22',
+  seat: '#25304a', seatHi: '#33425f', seatLo: '#19213a', seatFront: '#3b4558', under: '#0f121a', grille: '#1b202b',
+  pole: '#8592a7', poleHi: '#bac6d8', poleLo: '#525d74',
+  belt: '#1c222e', handle: '#a4afc2', handleLo: '#6f7a8f',
+  door: '#56627b', doorHi: '#6b7791', gap: '#161a24',
+  end: '#424d62', floor: '#222734', floorLine: '#191d28', speck: '#2b3141',
+};
+
 function drawPole(ctx, x, top, bot) {
-  Pixel.rect(ctx, x, top, 6, bot - top, '#aeb3ba');
-  Pixel.rect(ctx, x + 1, top, 2, bot - top, '#e4e8ee');
-  Pixel.rect(ctx, x + 5, top, 1, bot - top, '#7d838c');
-  Pixel.rect(ctx, x - 2, bot - 4, 10, 4, '#6d727a');
+  Pixel.rect(ctx, x, top, 6, bot - top, P.pole);
+  Pixel.rect(ctx, x + 1, top, 2, bot - top, P.poleHi);
+  Pixel.rect(ctx, x + 5, top, 1, bot - top, P.poleLo);
+  Pixel.rect(ctx, x - 2, bot - 4, 10, 4, P.poleLo);
 }
 
+// 삼각형 손잡이
 function drawStrap(ctx, x, len) {
-  Pixel.rect(ctx, x + 3, Y.rail + 2, 2, len, '#3b3f46');
-  // 삼각 손잡이
+  Pixel.rect(ctx, x + 5, Y.rail + 2, 2, len, P.belt);
   const y = Y.rail + 2 + len;
-  Pixel.rect(ctx, x, y, 8, 2, '#f0d9b5');
-  Pixel.rect(ctx, x, y, 2, 8, '#f0d9b5');
-  Pixel.rect(ctx, x + 6, y, 2, 8, '#f0d9b5');
-  Pixel.rect(ctx, x, y + 8, 8, 2, '#d9bd92');
+  for (let i = 0; i < 11; i++) {
+    const half = Math.floor(i / 2);
+    Pixel.rect(ctx, x + 5 - half, y + i, 2, 1, P.handle);
+    Pixel.rect(ctx, x + 5 + half, y + i, 2, 1, P.handle);
+  }
+  Pixel.rect(ctx, x, y + 11, 12, 2, P.handle);
+  Pixel.rect(ctx, x + 1, y + 13, 10, 1, P.handleLo);
 }
 
 function drawWindowPane(ctx, x, y, w, h) {
-  Pixel.rect(ctx, x - 4, y - 4, w + 8, h + 8, '#6c7078');
-  Pixel.rect(ctx, x - 4, y - 4, w + 8, 2, '#8d929a');
-  ctx.clearRect(x, y, w, h); // 유리: 뚫어서 터널이 보이게
-  // 유리 반사
-  ctx.fillStyle = 'rgba(200,220,255,0.10)';
+  Pixel.rect(ctx, x - 4, y - 4, w + 8, h + 8, P.frame);
+  Pixel.rect(ctx, x - 4, y - 4, w + 8, 2, P.frameHi);
+  ctx.clearRect(x, y, w, h); // 유리: 뚫어서 바깥이 보이게
+  ctx.fillStyle = 'rgba(130,160,205,0.42)';  // 푸른 유리
   ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = 'rgba(255,255,255,0.18)';
-  for (let i = 0; i < 18; i++) {
-    ctx.fillRect(x + 10 + i, y + h - 6 - i * 4, 3, 4);
-    ctx.fillRect(x + 22 + i, y + h - 6 - i * 4, 1, 4);
+  ctx.fillStyle = 'rgba(220,235,255,0.16)';
+  for (let i = 0; i < 22; i++) {
+    ctx.fillRect(x + 10 + i, y + h - 6 - i * 3, 4, 3);
+    ctx.fillRect(x + 26 + i, y + h - 6 - i * 3, 1, 3);
   }
 }
 
-function drawSeat(ctx, x, w, people, rnd, carIndex) {
-  // 벽 + 창문
+function drawSeat(ctx, x, w, people, rnd) {
   const panes = Math.max(1, Math.round((w - 32) / 112));
   const paneW = Math.floor((w - 32 - (panes - 1) * 10) / panes);
   for (let i = 0; i < panes; i++) {
     drawWindowPane(ctx, x + 16 + i * (paneW + 10), Y.winTop, paneW, Y.winBot - Y.winTop);
   }
-  // 광고판
+  // 광고판 (어둡고 흐릿하게)
   const ads = Math.max(1, Math.floor(w / 92));
   const adW = Math.floor((w - 16 - (ads - 1) * 6) / ads);
-  const adColors = [
-    ['#f4e7c8', '#d3543c'], ['#d9eef5', '#2f6f9e'], ['#f7f2ea', '#3a9b6b'],
-    ['#2c2c3a', '#f2c84b'], ['#fbe3ea', '#b0466d'], ['#e9e9e9', '#555b66'],
-  ];
   for (let i = 0; i < ads; i++) {
     const ax = x + 8 + i * (adW + 6);
-    const [bg, fg] = adColors[Math.floor(rnd() * adColors.length)];
-    Pixel.rect(ctx, ax - 2, Y.ad - 2, adW + 4, Y.adEnd - Y.ad + 4, '#565a62');
-    Pixel.rect(ctx, ax, Y.ad, adW, Y.adEnd - Y.ad, bg);
-    // 글자 대신 추상적인 블록
-    Pixel.rect(ctx, ax + 4, Y.ad + 4, Math.floor(adW * (0.3 + rnd() * 0.4)), 5, fg);
-    Pixel.rect(ctx, ax + 4, Y.ad + 12, Math.floor(adW * 0.5), 2, '#8a8f98');
-    Pixel.rect(ctx, ax + 4, Y.ad + 16, Math.floor(adW * 0.4), 2, '#8a8f98');
-    Pixel.rect(ctx, ax + adW - 22, Y.ad + 6, 16, 18, fg);
+    const ink = P.adInk[Math.floor(rnd() * P.adInk.length)];
+    Pixel.rect(ctx, ax - 2, Y.ad - 2, adW + 4, Y.adEnd - Y.ad + 4, P.wallLo);
+    Pixel.rect(ctx, ax, Y.ad, adW, Y.adEnd - Y.ad, P.ad);
+    Pixel.rect(ctx, ax + 4, Y.ad + 5, Math.floor(adW * (0.3 + rnd() * 0.3)), 4, ink);
+    Pixel.rect(ctx, ax + 4, Y.ad + 13, Math.floor(adW * 0.45), 2, P.wallLo);
+    Pixel.rect(ctx, ax + adW - 20, Y.ad + 6, 14, 18, ink);
   }
-  // 주황 띠
-  Pixel.rect(ctx, x, Y.stripe, w, 6, LINE3);
-  Pixel.rect(ctx, x, Y.stripe + 6, w, 2, '#b85a12');
+  Pixel.rect(ctx, x, Y.stripe, w, 3, P.stripe);
+  Pixel.rect(ctx, x, Y.stripe + 3, w, 1, P.stripeLo);
 
-  // 좌석
+  // 좌석 (한 줄로 이어진 남색 벤치)
   const sx = x + 10, sw = w - 20;
   const seatW = sw / people;
+  Pixel.rect(ctx, sx, Y.seatBack, sw, Y.seatTop - Y.seatBack, P.seat);
   for (let i = 0; i < people; i++) {
     const px = sx + i * seatW;
-    let base = '#3f5f97', hi = '#5a7cb8', lo = '#2c4471';
-    if (people === 3) { base = '#b43b3b'; hi = '#d35a5a'; lo = '#842626'; }       // 노약자석
-    if (people === 7 && i === 3 && carIndex !== 1) { base = '#d66f9b'; hi = '#ec93b8'; lo = '#a24a72'; } // 임산부 배려석
-    Pixel.rect(ctx, px + 1, Y.seatBack, seatW - 2, Y.seatTop - Y.seatBack, base);
-    Pixel.rect(ctx, px + 3, Y.seatBack + 2, seatW - 6, 3, hi);
-    Pixel.rect(ctx, px + 1, Y.seatTop - 4, seatW - 2, 4, lo);
-    Pixel.rect(ctx, px, Y.seatTop, seatW, Y.seatFront - Y.seatTop, hi);
-    Pixel.rect(ctx, px, Y.seatFront - 3, seatW, 3, base);
+    Pixel.rect(ctx, px + 3, Y.seatBack + 3, seatW - 6, 2, P.seatHi);
+    Pixel.rect(ctx, px, Y.seatBack, 1, Y.seatTop - Y.seatBack, P.seatLo);
+    Pixel.rect(ctx, px, Y.seatTop, seatW, Y.seatFront - Y.seatTop, P.seatHi);
+    Pixel.rect(ctx, px, Y.seatTop, 1, Y.seatFront - Y.seatTop, P.seatLo);
   }
-  Pixel.rect(ctx, sx, Y.seatFront, sw, Y.underSeat - Y.seatFront, '#8f949c');
-  Pixel.rect(ctx, sx, Y.underSeat, sw, Y.floor - Y.underSeat, '#26282e');
-  for (let gx = sx + 6; gx < sx + sw - 6; gx += 6) Pixel.rect(ctx, gx, Y.underSeat + 6, 3, 10, '#3a3d44'); // 히터 그릴
-  // 좌석 끝 칸막이
+  Pixel.rect(ctx, sx, Y.seatTop - 3, sw, 3, P.seatLo);
+  Pixel.rect(ctx, sx, Y.seatFront - 3, sw, 3, P.seat);
+  Pixel.rect(ctx, sx, Y.seatFront, sw, Y.underSeat - Y.seatFront, P.seatFront);
+  Pixel.rect(ctx, sx, Y.underSeat, sw, Y.floor - Y.underSeat, P.under);
+  for (let gx = sx + 6; gx < sx + sw - 6; gx += 6) Pixel.rect(ctx, gx, Y.underSeat + 6, 3, 10, P.grille);
   for (const ex of [x + 2, x + w - 10]) {
-    Pixel.rect(ctx, ex, 150, 8, Y.underSeat - 150, '#a7acb3');
-    Pixel.rect(ctx, ex + 2, 154, 4, Y.underSeat - 158, '#c9ced5');
+    Pixel.rect(ctx, ex, 150, 8, Y.underSeat - 150, P.frame);
+    Pixel.rect(ctx, ex + 2, 154, 4, Y.underSeat - 158, P.frameHi);
   }
-  // 손잡이 봉과 손잡이
-  Pixel.rect(ctx, x, Y.rail, w, 3, '#c4c9cf');
-  for (let tx = x + 18; tx < x + w - 14; tx += 26) drawStrap(ctx, tx, 14 + Math.floor(rnd() * 3));
-  // 기둥 (긴 좌석은 가운데에도)
+  Pixel.rect(ctx, x, Y.rail, w, 3, P.poleHi);
+  Pixel.rect(ctx, x, Y.rail + 3, w, 1, P.poleLo);
+  for (let tx = x + 16; tx < x + w - 16; tx += 26) drawStrap(ctx, tx, 10 + Math.floor(rnd() * 3));
   drawPole(ctx, x + 4, Y.ceil, Y.floor);
   drawPole(ctx, x + w - 10, Y.ceil, Y.floor);
   if (people === 7) drawPole(ctx, x + Math.floor(w / 2) - 3, Y.rail, Y.seatBack);
 }
 
 function drawDoor(ctx, x, w) {
-  Pixel.rect(ctx, x, Y.doorTop - 6, w, Y.floor - Y.doorTop + 6, '#7b8089');
+  Pixel.rect(ctx, x, Y.doorTop - 6, w, Y.floor - Y.doorTop + 6, P.wallLo);
   const leaf = (w - 8) / 2;
   for (let i = 0; i < 2; i++) {
     const lx = x + 4 + i * leaf;
-    Pixel.rect(ctx, lx, Y.doorTop, leaf, Y.floor - Y.doorTop, '#c3c7cd');
-    Pixel.rect(ctx, lx + 2, Y.doorTop + 2, leaf - 4, 2, '#dde1e6');
+    Pixel.rect(ctx, lx, Y.doorTop, leaf, Y.floor - Y.doorTop, P.door);
+    Pixel.rect(ctx, lx + 2, Y.doorTop + 2, leaf - 4, 2, P.doorHi);
     drawWindowPane(ctx, lx + 7, Y.doorWinTop, leaf - 14, Y.doorWinBot - Y.doorWinTop);
-    Pixel.rect(ctx, lx, Y.stripe, leaf, 6, LINE3);
-    // 손 끼임 주의 스티커 (노랑)
-    Pixel.rect(ctx, lx + leaf / 2 - 5, 220, 10, 10, '#f2c84b');
-    Pixel.rect(ctx, lx + leaf / 2 - 2, 223, 4, 4, '#3a3a3a');
+    Pixel.rect(ctx, lx, Y.stripe, leaf, 3, P.stripe);
   }
-  Pixel.rect(ctx, x + w / 2 - 1, Y.doorTop, 2, Y.floor - Y.doorTop, '#4b4f57'); // 문 틈
-  // 문 위 LED 안내판
-  Pixel.rect(ctx, x + 4, Y.ad, w - 8, 14, '#111216');
+  Pixel.rect(ctx, x + w / 2 - 1, Y.doorTop, 2, Y.floor - Y.doorTop, P.gap);
+  Pixel.rect(ctx, x + 4, Y.ad, w - 8, 14, '#0a0c11');
   for (let lx = x + 8; lx < x + w - 8; lx += 3) {
-    if ((lx * 7) % 5 < 3) Pixel.rect(ctx, lx, Y.ad + 5, 2, 2, '#ff8a2a');
+    if ((lx * 7) % 5 < 3) Pixel.rect(ctx, lx, Y.ad + 5, 2, 2, '#c8642a');
   }
-  // 바닥 승차 위치 표시
-  Pixel.rect(ctx, x + 4, Y.floor + 4, w - 8, 3, '#d8b23a');
+  Pixel.rect(ctx, x + 4, Y.floor + 4, w - 8, 2, '#5a5130');
 }
 
 function drawEnd(ctx, x, w, leftSide) {
-  Pixel.rect(ctx, x, Y.ceil, w, Y.floor - Y.ceil, '#8a8f97');
+  Pixel.rect(ctx, x, Y.ceil, w, Y.floor - Y.ceil, P.end);
   const dx = leftSide ? x + 8 : x + 6;
-  Pixel.rect(ctx, dx, Y.doorTop, 34, Y.floor - Y.doorTop, '#6a6f77');
-  Pixel.rect(ctx, dx + 3, Y.doorTop + 3, 28, Y.floor - Y.doorTop - 3, '#9aa0a8');
-  Pixel.rect(ctx, dx + 8, Y.doorWinTop, 18, 60, '#16181e'); // 연결 통로 창 (어두움)
-  Pixel.rect(ctx, dx + 9, Y.doorWinTop + 2, 3, 20, '#2b2f38');
-  Pixel.rect(ctx, leftSide ? dx + 26 : dx + 4, 196, 4, 14, '#4b4f57'); // 손잡이
-  // 소화기 보관함
-  Pixel.rect(ctx, leftSide ? x + 2 : x + w - 8, 230, 6, 30, '#c0392b');
+  Pixel.rect(ctx, dx, Y.doorTop, 34, Y.floor - Y.doorTop, P.wallLo);
+  Pixel.rect(ctx, dx + 3, Y.doorTop + 3, 28, Y.floor - Y.doorTop - 3, P.door);
+  Pixel.rect(ctx, dx + 8, Y.doorWinTop, 18, 60, '#0d1018');
+  Pixel.rect(ctx, dx + 9, Y.doorWinTop + 2, 3, 20, '#1f2533');
+  Pixel.rect(ctx, leftSide ? dx + 26 : dx + 4, 196, 4, 14, P.gap);
+  Pixel.rect(ctx, leftSide ? x + 2 : x + w - 8, 230, 6, 30, '#6e2a2a');
+}
+
+// 색이 크게 바뀌는 경계에 어두운 선을 그어 웹툰 같은 외곽선 느낌을 낸다
+function inkOutline(ctx, w, h) {
+  const img = ctx.getImageData(0, 0, w, h), d = img.data;
+  const lum = new Float32Array(w * h), alpha = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    lum[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
+    alpha[i] = d[i * 4 + 3];
+  }
+  const mark = new Uint8Array(w * h);
+  for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) {
+    const i = y * w + x;
+    for (const j of [i + 1, i + w]) {
+      const da = Math.abs(alpha[i] - alpha[j]);
+      if (da > 120) { mark[alpha[i] > alpha[j] ? i : j] = 1; continue; }
+      if (alpha[i] > 200 && alpha[j] > 200 && Math.abs(lum[i] - lum[j]) > 34) mark[lum[i] < lum[j] ? i : j] = 1;
+    }
+  }
+  for (let i = 0; i < w * h; i++) if (mark[i]) { d[i * 4] = 14; d[i * 4 + 1] = 17; d[i * 4 + 2] = 26; d[i * 4 + 3] = 255; }
+  ctx.putImageData(img, 0, 0);
 }
 
 function buildInterior() {
   const [c, ctx] = Pixel.canvas(WORLD_W, VIEW_H);
   const rnd = Pixel.rng(303);
+  const lights = [];
   for (let car = 0; car < CAR_COUNT; car++) {
     const ox = car * CAR_W;
-    // 천장
-    Pixel.rect(ctx, ox, 0, CAR_W, Y.ceil, '#2f3138');
-    Pixel.rect(ctx, ox, Y.ceil - 4, CAR_W, 4, '#4a4d55');
-    for (let lx = ox + 60; lx < ox + CAR_W - 60; lx += 96) {
-      const broken = rnd() < 0.12;
-      Pixel.rect(ctx, lx - 2, 8, 84, 16, '#1c1d22');
-      Pixel.rect(ctx, lx, 10, 80, 12, broken ? '#4a4c50' : '#f3f7ea');
-      if (!broken) Pixel.rect(ctx, lx, 20, 80, 2, '#cfd8c2');
+    Pixel.rect(ctx, ox, 0, CAR_W, Y.ceil, P.ceil);
+    Pixel.rect(ctx, ox, Y.ceil - 4, CAR_W, 4, P.ceilEdge);
+    // 길게 이어진 형광등
+    for (let lx = ox + 56; lx < ox + CAR_W - 56; lx += 112) {
+      const broken = rnd() < 0.1;
+      Pixel.rect(ctx, lx - 2, 10, 104, 12, '#0c0f16');
+      Pixel.rect(ctx, lx, 12, 100, 8, broken ? P.tubeOff : P.tube);
+      if (!broken) { Pixel.rect(ctx, lx, 18, 100, 2, P.tubeEdge); lights.push(lx + 50); }
     }
-    // 벽 기본색
-    Pixel.rect(ctx, ox, Y.ceil, CAR_W, Y.floor - Y.ceil, '#c2c5c9');
-    Pixel.rect(ctx, ox, Y.ceil, CAR_W, 4, '#a3a7ad');
-    // 바닥
-    Pixel.rect(ctx, ox, Y.floor, CAR_W, VIEW_H - Y.floor, '#5d6067');
-    Pixel.rect(ctx, ox, Y.floor, CAR_W, 3, '#3e4046');
-    Pixel.rect(ctx, ox, Y.floor + 22, CAR_W, 1, '#53565d');
+    Pixel.rect(ctx, ox, Y.ceil, CAR_W, Y.floor - Y.ceil, P.wall);
+    Pixel.rect(ctx, ox, Y.ceil, CAR_W, 4, P.wallLo);
+    Pixel.rect(ctx, ox, Y.floor, CAR_W, VIEW_H - Y.floor, P.floor);
+    Pixel.rect(ctx, ox, Y.floor + 22, CAR_W, 1, P.floorLine);
     for (let i = 0; i < CAR_W / 6; i++) {
-      Pixel.rect(ctx, ox + Math.floor(rnd() * CAR_W), Y.floor + 4 + Math.floor(rnd() * 58), 2, 1, rnd() < 0.5 ? '#686b72' : '#52555b');
+      Pixel.rect(ctx, ox + Math.floor(rnd() * CAR_W), Y.floor + 4 + Math.floor(rnd() * 58), 2, 1, rnd() < 0.5 ? P.speck : P.floorLine);
     }
-    // 부품 배치
     let x = ox;
     CAR_LAYOUT.forEach(([type, w, people], idx) => {
-      if (type === 'seat') drawSeat(ctx, x, w, people, rnd, car);
+      if (type === 'seat') drawSeat(ctx, x, w, people, rnd);
       else if (type === 'door') drawDoor(ctx, x, w);
       else drawEnd(ctx, x, w, idx === 0);
       x += w;
     });
-    // 객차 번호판 (3호선 원 마크)
-    const mx = ox + 48 + 144 + 72 + 140;
-    ctx.fillStyle = LINE3;
-    ctx.beginPath(); ctx.arc(mx, Y.stripe - 12, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fff';
-    // 숫자 3을 픽셀로
-    [[0,0,5,1],[4,0,1,9],[1,4,4,1],[0,8,5,1]].forEach(([a,b,w2,h2]) =>
-      ctx.fillRect(mx - 2 + a, Y.stripe - 16 + b, w2, h2));
   }
-  // 바닥 그림자 (좌석 아래 쪽)
-  ctx.fillStyle = 'rgba(0,0,0,0.18)';
-  ctx.fillRect(0, Y.floor + 3, WORLD_W, 8);
+  inkOutline(ctx, WORLD_W, VIEW_H);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.fillRect(0, Y.floor + 3, WORLD_W, 10);
+  return [c, lights];
+}
+
+// 형광등 빛 번짐 (가산 합성으로 위에 얹음)
+function buildGlow(lights) {
+  const [c, ctx] = Pixel.canvas(WORLD_W, VIEW_H);
+  for (const lx of lights) {
+    const g = ctx.createRadialGradient(lx, 18, 4, lx, 18, 150);
+    g.addColorStop(0, 'rgba(150,215,255,0.38)');
+    g.addColorStop(0.4, 'rgba(90,150,210,0.12)');
+    g.addColorStop(1, 'rgba(60,100,160,0)');
+    ctx.fillStyle = g; ctx.fillRect(lx - 160, 0, 320, 200);
+    ctx.fillStyle = 'rgba(200,240,255,0.35)';
+    ctx.fillRect(lx - 54, 8, 108, 16);
+  }
   return c;
 }
 
 function buildTunnel() {
-  // 반복되는 터널 타일 (가로 640)
   const W = 640;
   const [c, ctx] = Pixel.canvas(W, VIEW_H);
   const rnd = Pixel.rng(33);
-  Pixel.rect(ctx, 0, 0, W, VIEW_H, '#14161b');
-  for (let x = 0; x < W; x += 64) {             // 콘크리트 이음매
-    Pixel.rect(ctx, x, 0, 3, VIEW_H, '#0d0e12');
-    Pixel.rect(ctx, x + 3, 0, 1, VIEW_H, '#1d2027');
+  Pixel.rect(ctx, 0, 0, W, VIEW_H, '#1e2738');
+  for (let x = 0; x < W; x += 64) {
+    Pixel.rect(ctx, x, 0, 3, VIEW_H, '#151b28');
+    Pixel.rect(ctx, x + 3, 0, 1, VIEW_H, '#2a3448');
   }
-  for (let i = 0; i < 140; i++) Pixel.rect(ctx, rnd() * W, 80 + rnd() * 110, 2, 2, '#1b1e24');
-  for (const [y, col] of [[104, '#26292f'], [110, '#2b2f36'], [158, '#22252b']]) Pixel.rect(ctx, 0, y, W, 2, col); // 케이블
-  for (let x = 0; x < W; x += 160) Pixel.rect(ctx, x + 20, 100, 6, 14, '#30343c');          // 케이블 받침
-  // 터널 조명 (지나가면서 번쩍)
+  for (let i = 0; i < 140; i++) Pixel.rect(ctx, rnd() * W, 80 + rnd() * 110, 2, 2, '#252f42');
+  for (const [y, col] of [[104, '#2e384c'], [110, '#333e53'], [158, '#2a3346']]) Pixel.rect(ctx, 0, y, W, 2, col);
+  for (let x = 0; x < W; x += 160) Pixel.rect(ctx, x + 20, 100, 6, 14, '#39445a');
   for (const lx of [80, 400]) {
-    const g = ctx.createRadialGradient(lx + 10, 132, 2, lx + 10, 132, 70);
-    g.addColorStop(0, 'rgba(255,214,140,0.55)');
-    g.addColorStop(1, 'rgba(255,214,140,0)');
-    ctx.fillStyle = g; ctx.fillRect(lx - 70, 60, 160, 150);
-    Pixel.rect(ctx, lx, 128, 20, 8, '#ffe2a0');
-    Pixel.rect(ctx, lx + 2, 130, 16, 4, '#fff6d8');
+    const g = ctx.createRadialGradient(lx + 10, 132, 2, lx + 10, 132, 80);
+    g.addColorStop(0, 'rgba(190,230,255,0.5)');
+    g.addColorStop(1, 'rgba(190,230,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(lx - 80, 50, 180, 170);
+    Pixel.rect(ctx, lx, 128, 20, 6, '#e6f6ff');
   }
   return c;
 }
 
 function buildForeground() {
-  // 카메라 쪽에 가까운 손잡이 실루엣 (가로 900 반복)
   const W = 900;
-  const [c, ctx] = Pixel.canvas(W, 70);
-  ctx.fillStyle = 'rgba(8,9,12,0.9)';
+  const [c, ctx] = Pixel.canvas(W, 80);
+  ctx.fillStyle = 'rgba(6,8,12,0.92)';
   ctx.fillRect(0, 0, W, 6);
   for (let x = 30; x < W; x += 70) {
     if (x > 380 && x < 560) continue;
-    const len = 22 + (x % 3) * 4;
-    ctx.fillRect(x + 4, 6, 4, len);
-    ctx.fillRect(x, 6 + len, 12, 4);
-    ctx.fillRect(x, 6 + len, 4, 14);
-    ctx.fillRect(x + 8, 6 + len, 4, 14);
-    ctx.fillRect(x, 6 + len + 12, 12, 4);
+    const len = 22 + (x % 3) * 4, y = 6 + len;
+    ctx.fillRect(x + 7, 6, 4, len);
+    for (let i = 0; i < 18; i++) {
+      const half = Math.floor(i / 2);
+      ctx.fillRect(x + 7 - half, y + i, 4, 1);
+      ctx.fillRect(x + 7 + half, y + i, 4, 1);
+    }
+    ctx.fillRect(x - 2, y + 18, 22, 4);
   }
   return c;
 }
 
 class SubwayBackground {
   constructor() {
-    this.interior = buildInterior();
+    [this.interior, this.lights] = buildInterior();
+    this.glow = buildGlow(this.lights);
+    this.particles = Array.from({ length: 90 }, (_, i) => ({
+      x: Math.random() * VIEW_W, y: Math.random() * VIEW_H, z: 0.6 + Math.random() * 0.8,
+      s: Math.random() < 0.2 ? 2 : 1, ph: Math.random() * 6.28, vy: 4 + Math.random() * 10,
+    }));
+    this.dread = 0;   // 0: 평범한 퇴근길, 1: 시나리오 시작 (붉은 톤)
     this.tunnel = buildTunnel();
     this.fore = buildForeground();
     this.worldW = WORLD_W;
@@ -259,31 +287,66 @@ class SubwayBackground {
     const target = this.running ? 900 : 0;
     this.trainSpeed += (target - this.trainSpeed) * Math.min(1, dt * (this.running ? 0.6 : 1.2));
     this.tunnelScroll += this.trainSpeed * dt;
+    this.dread += ((this.running ? 0 : 1) - this.dread) * Math.min(1, dt * 0.8);
+    for (const p of this.particles) {
+      p.y -= p.vy * dt * (0.4 + this.dread);
+      p.x += Math.sin(this.time * 0.7 + p.ph) * 6 * dt;
+      if (p.y < -4) { p.y = VIEW_H + 4; p.x = Math.random() * VIEW_W; }
+    }
   }
 
-  // 터널 + 객실 (캐릭터 뒤에 그려지는 부분)
+  // 터널 + 객실 + 조명 (캐릭터 뒤)
   drawBack(ctx, camX) {
     const tw = this.tunnel.width;
     const off = ((camX * 0.4 + this.tunnelScroll) % tw + tw) % tw;
     for (let x = -Math.floor(off); x < VIEW_W; x += tw) ctx.drawImage(this.tunnel, x, 0);
-    ctx.drawImage(this.interior, Math.floor(camX), 0, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
-    // 열차 흔들림에 따른 천장 조명 깜빡임
-    const stopped = this.trainSpeed < 50;
-    const flicker = stopped
-      ? (Math.sin(this.time * 23) > 0.7 || Math.sin(this.time * 7.3) > 0.85 ? 0.35 : 0.12)
-      : (Math.random() < 0.01 ? 0.12 : 0.0);
-    if (flicker > 0) { ctx.fillStyle = `rgba(5,5,15,${flicker})`; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
+    ctx.drawImage(this.interior, camX, 0, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
+
+    // 형광등 밝기: 평소엔 거의 안정, 열차가 서면 불안하게 깜빡임
+    let light = 1;
+    if (this.dread > 0.3) {
+      const t = this.time;
+      if (Math.sin(t * 23) > 0.75 || Math.sin(t * 5.1 + 1) > 0.92) light = 0.25;
+    } else if (Math.random() < 0.006) light = 0.5;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = light;
+    ctx.drawImage(this.glow, camX, 0, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
+    ctx.restore();
   }
 
-  // 전경 (캐릭터 앞)
+  // 전경 + 색보정 + 입자 (캐릭터 앞)
   drawFront(ctx, camX) {
     const fw = this.fore.width;
     const off = ((camX * 1.35) % fw + fw) % fw;
     for (let x = -Math.floor(off); x < VIEW_W; x += fw) ctx.drawImage(this.fore, x, 0);
-    // 가장자리 비네트
-    const g = ctx.createLinearGradient(0, 0, VIEW_W, 0);
-    g.addColorStop(0, 'rgba(0,0,0,0.35)'); g.addColorStop(0.12, 'rgba(0,0,0,0)');
-    g.addColorStop(0.88, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.35)');
+
+    // 색보정: 차가운 남색 → 열차가 멈추면 검붉은 톤
+    const d = this.dread;
+    const mix = (a, b) => Math.round(a + (b - a) * d);
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = `rgb(${mix(150, 190)},${mix(172, 120)},${mix(215, 140)})`;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = `rgba(${mix(30, 60)},${mix(45, 20)},${mix(70, 35)},0.35)`;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    // 떠다니는 청록 입자 (시나리오가 시작되면 많아지고 밝아짐)
+    ctx.globalCompositeOperation = 'lighter';
+    const tw = 0.25 + d * 0.75;
+    for (const p of this.particles) {
+      const a = (0.35 + 0.65 * Math.abs(Math.sin(this.time * 2 + p.ph))) * tw;
+      const x = (((p.x - camX * p.z * 0.6) % VIEW_W) + VIEW_W) % VIEW_W;
+      ctx.fillStyle = `rgba(90,230,220,${a.toFixed(2)})`;
+      ctx.fillRect(Math.round(x), Math.round(p.y), p.s, p.s);
+    }
+    ctx.restore();
+
+    // 비네트
+    const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, 140, VIEW_W / 2, VIEW_H / 2, 400);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, `rgba(${mix(4, 20)},${mix(6, 2)},${mix(14, 6)},0.75)`);
     ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
 }

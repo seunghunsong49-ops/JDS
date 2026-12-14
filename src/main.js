@@ -34,7 +34,7 @@ function drawMinimap() {
   }
   ctx.strokeStyle = '#fff';
   ctx.strokeRect(mx + Math.round(camera.x / bg.worldW * mw) + 0.5, my - 1.5, Math.round(VIEW_W / bg.worldW * mw), mh + 3);
-  ctx.fillStyle = LINE3;
+  ctx.fillStyle = '#5ae6dc';
   ctx.fillRect(mx + Math.round(player.x / bg.worldW * mw) - 1, my + 1, 3, mh - 2);
 }
 
