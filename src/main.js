@@ -8,8 +8,8 @@ let stageIndex = 0;
 let bg = stages[0];
 const camera = new Camera(VIEW_W, bg.worldW);
 
-// 캐릭터 자리 표시 (그림은 없고 위치/크기만). 나중에 진짜 캐릭터로 교체.
-const actor = { x: 200, w: 28, h: 64, vx: 0, facing: 1, walkT: 0 };
+// 주인공 (움직임은 player.js, 그림은 character.js)
+const actor = new Player(200);
 // 주인공 (3등신 확정)
 const heroSprite = new Sprite('hero', 0);
 camera.snap(actor.x);
@@ -17,13 +17,19 @@ camera.snap(actor.x);
 const input = { left: false, right: false };
 let debug = false;
 const keys = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+const JUMP_KEYS = ['Space', 'ArrowUp', 'KeyW', 'KeyZ'], DASH_KEYS = ['ShiftLeft', 'ShiftRight', 'KeyX', 'KeyK'];
 addEventListener('keydown', e => {
   if (keys[e.code]) { input[keys[e.code]] = true; e.preventDefault(); }
+  if (JUMP_KEYS.includes(e.code)) { if (!e.repeat && !fade.dir) actor.pressJump(); e.preventDefault(); }
+  if (DASH_KEYS.includes(e.code)) { if (!e.repeat && !fade.dir) actor.pressDash(); e.preventDefault(); }
   if (e.code === 'KeyH') enterExit();
   if (e.code === 'KeyT') stages.forEach(s => s.toggleTrain());
   if (e.code === 'F1') { debug = !debug; e.preventDefault(); }
 });
-addEventListener('keyup', e => { if (keys[e.code]) input[keys[e.code]] = false; });
+addEventListener('keyup', e => {
+  if (keys[e.code]) input[keys[e.code]] = false;
+  if (JUMP_KEYS.includes(e.code)) actor.releaseJump();
+});
 
 // 창 크기에 맞춰 정수 배율로 키운다 (픽셀이 뭉개지지 않게).
 // 끝 여백은 실제 화면에서 1cm(= CSS 37.8px)가 되도록 배율에 맞춰 게임 픽셀로 환산한다.
@@ -117,7 +123,7 @@ function checkStageExit(dir) {
   if (dir < 0 && atLeft && stageIndex > 0) Object.assign(fade, { dir: 1, next: stageIndex - 1, enterX: stages[stageIndex - 1].worldW - 60 });
 }
 // 출구 문 앞에 서면 "H를 눌러 들어가기" 안내가 뜨고, H 를 누르면 다음 스테이지로
-const nearExit = () => !fade.dir && bg.exitX !== null && Math.abs(actor.x - bg.exitX) < 28;
+const nearExit = () => !fade.dir && bg.exitX !== null && actor.onGround && Math.abs(actor.x - bg.exitX) < 28;
 function enterExit() {
   if (!nearExit()) return;
   // 다음 스테이지가 아직 없으므로 안내만 띄우고 문 앞으로 돌려보낸다
@@ -185,7 +191,7 @@ function drawExitPrompt() {
   const bob = Math.round(Math.sin(performance.now() / 250) * 1.5);
   const sx = Math.round(actor.x - camera.x - promptSprite.width / 2);
   const x = Math.max(4, Math.min(VIEW_W - promptSprite.width - 4, sx));
-  ctx.drawImage(promptSprite, x, FLOOR_Y - actor.h - 30 + bob);
+  ctx.drawImage(promptSprite, x, FLOOR_Y - actor.h - 34 + bob);
 }
 
 function updateFade(dt) {
@@ -195,7 +201,7 @@ function updateFade(dt) {
     fade.t = 1; fade.dir = -1;
     stageIndex = fade.next; bg = stages[stageIndex];
     camera.worldW = bg.worldW;
-    actor.x = fade.enterX; actor.vx = 0;
+    actor.x = fade.enterX; actor.vx = 0; actor.dashT = 0; actor.trail = [];
     camera.snap(actor.x);
     banner = fade.msg ? 2 : 3; bannerMsg = fade.msg || null; fade.msg = null;
   } else if (fade.t <= 0) { fade.t = 0; fade.dir = 0; }
@@ -205,10 +211,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const dir = fade.dir ? 0 : (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  actor.vx += (dir * 200 - actor.vx) * Math.min(1, dt * 10);
-  if (dir) actor.facing = dir;
-  actor.walkT = Math.abs(actor.vx) > 30 ? actor.walkT + dt * 8 : 0;
-  actor.x = Math.max(actor.w / 2, Math.min(actorMaxX(), actor.x + actor.vx * dt)); // 맵 끝까지 붙을 수 있음
+  actor.update(dt, dir, actor.w / 2, actorMaxX());   // 맵 끝까지 붙을 수 있음
   checkStageExit((input.right ? 1 : 0) - (input.left ? 1 : 0));
   updateFade(dt);
   banner = Math.max(0, banner - dt);
@@ -218,10 +221,7 @@ function frame(now) {
 
   const camX = Math.round(camera.x);
   bg.drawBack(ctx, camX);
-  // 캐릭터 자리 표시
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
-  ctx.fillRect(Math.round(actor.x - camX) - 12, FLOOR_Y - 1, 24, 3);   // 발밑 그림자
-  heroSprite.draw(ctx, actor.x - camX, FLOOR_Y, actor.facing, actor.walkT);
+  actor.draw(ctx, camX, heroSprite);
   bg.drawFront(ctx, camX);
   // 맵 바깥은 검게
   ctx.fillStyle = '#000';
