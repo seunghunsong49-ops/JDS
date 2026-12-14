@@ -525,7 +525,6 @@ class SubwayBackground {
         const w = img.width, off = ((camX * k + this.tunnelScroll * train) % w + w) % w;
         for (let x = -Math.floor(off); x < VIEW_W; x += w) ctx.drawImage(img, x, 0);
       };
-      layer(this.sky.far, 0.15, 0);
       layer(this.sky.near, 0.5, 0);
     }
 

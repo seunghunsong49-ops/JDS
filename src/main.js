@@ -68,19 +68,56 @@ function enterExit() {
   // 다음 스테이지가 아직 없으므로 안내만 띄우고 문 앞으로 돌려보낸다
   Object.assign(fade, { dir: 1, next: stageIndex, enterX: bg.exitX - 120, msg: '다음 스테이지 준비 중' });
 }
+// 안내 스프라이트: 동그란 흰 H 버튼 + "들어가기" (한 번만 만들어 둔다)
+// 글자는 알파를 0/1 로 잘라 번지지 않게 하고 어두운 테두리를 둘러 또렷하게 보이게 한다.
+function crispText(text, font, color, outline) {
+  const [m, mctx] = Pixel.canvas(80, 20);
+  mctx.font = font; mctx.textBaseline = 'middle'; mctx.fillStyle = color;
+  mctx.fillText(text, 1, 10);
+  const img = mctx.getImageData(0, 0, 80, 20), d = img.data;
+  for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 110 ? 255 : 0;
+  mctx.putImageData(img, 0, 0);
+  const w = Math.ceil(mctx.measureText(text).width) + 2;
+  const [c, ctx2] = Pixel.canvas(w + 2, 22);
+  // 테두리: 사방으로 한 칸씩 어둡게 찍고 그 위에 글자
+  const [o, octx] = Pixel.canvas(80, 20);
+  octx.drawImage(m, 0, 0); octx.globalCompositeOperation = 'source-in';
+  octx.fillStyle = outline; octx.fillRect(0, 0, 80, 20);
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) ctx2.drawImage(o, 1 + dx, 1 + dy);
+  ctx2.drawImage(m, 1, 1);
+  return c;
+}
+function buildPrompt() {
+  const R = 8, S = R * 2 + 3;
+  const [btn, b] = Pixel.canvas(S, S);
+  // 위가 밝고 아래로 갈수록 회색이 도는 디더링 그라데이션
+  const [g, gx] = Pixel.canvas(S, S);
+  Pixel.dither(gx, 0, 0, S, S, ['#ffffff', '#eef3fa', '#cdd6e4', '#a9b5c8']);
+  const cx = S / 2, cy = S / 2;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+    if (d <= R) b.drawImage(g, x, y, 1, 1, x, y, 1, 1);
+    else if (d <= R + 1.3) { b.fillStyle = '#0b0d14'; b.fillRect(x, y, 1, 1); }
+  }
+  b.fillStyle = 'rgba(255,255,255,0.9)'; b.fillRect(Math.round(cx) - 4, 3, 4, 1); // 반짝임
+  const h = crispText('H', 'bold 11px monospace', '#141824', '#00000000');
+  const [hb, hctx] = Pixel.canvas(h.width, h.height);
+  hctx.drawImage(h, 0, 0);
+  b.drawImage(hb, Math.round(cx - 4), Math.round(cy - 11) + 1);
+  const label = crispText('들어가기', 'bold 12px sans-serif', '#ffffff', '#0b0d14');
+  const [c, ctx2] = Pixel.canvas(S + 4 + label.width, Math.max(S, label.height));
+  ctx2.drawImage(btn, 0, Math.round((c.height - S) / 2));
+  ctx2.drawImage(label, S + 3, Math.round((c.height - label.height) / 2));
+  return c;
+}
+const promptSprite = buildPrompt();
+
 function drawExitPrompt() {
   if (!nearExit()) return;
-  const text = 'H를 눌러 들어가기';
   const bob = Math.round(Math.sin(performance.now() / 250) * 1.5);
-  const cx = Math.round(actor.x - camera.x), y = FLOOR_Y - actor.h - 22 + bob;
-  ctx.font = '10px monospace';
-  const tw = Math.ceil(ctx.measureText(text).width) + 22;
-  ctx.fillStyle = 'rgba(8,10,16,0.85)'; ctx.fillRect(cx - tw / 2, y - 9, tw, 16);
-  ctx.strokeStyle = '#e2f6ff'; ctx.strokeRect(cx - tw / 2 + 0.5, y - 8.5, tw - 1, 15);
-  // 키 모양 H
-  ctx.fillStyle = '#e2f6ff'; ctx.fillRect(cx - tw / 2 + 4, y - 6, 11, 11);
-  ctx.fillStyle = '#0b0d14'; ctx.fillText('H', cx - tw / 2 + 6, y + 3);
-  ctx.fillStyle = '#e2f6ff'; ctx.fillText(text, cx - tw / 2 + 18, y + 3);
+  const sx = Math.round(actor.x - camera.x - promptSprite.width / 2);
+  const x = Math.max(4, Math.min(VIEW_W - promptSprite.width - 4, sx));
+  ctx.drawImage(promptSprite, x, FLOOR_Y - actor.h - 30 + bob);
 }
 
 function updateFade(dt) {
