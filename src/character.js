@@ -60,52 +60,51 @@ const HERO_HEAD_FRONT_64 = [
   '.......DDDD.......',
 ];
 
-// 128px 전용 정면 얼굴 (36x42, 살짝 3/4 각도). 정수리에서 뻗친 결 있는 검은 머리, 이마를 덮고 눈 위로
-// 뾰족하게 떨어지는 앞머리, 왼쪽 뺨으로 내려오는 옆머리, 아몬드형 회색 눈, 콧날 그늘, V 턱, 오른쪽 귀.
+// 128px 전용 정면 얼굴 (36x42). 보내 준 얼굴 클로즈업 한 장에서 눈/코/입/귀/턱 위치를 재서 옮김.
+// 머리가 살짝 기울어 오른쪽 눈이 높고, 긴 콧날 그늘, 긴 V 턱, 왼쪽 눈을 덮는 앞머리 가닥, 오른쪽 귀.
 // 다시 만들 때는 tools/face_front_128.py 를 고쳐 돌리면 된다.
-// B 앞머리 아래 그늘  V 흰자  I/J 눈동자(밝음/어둠)  Q 입 가운데  O 귀 안쪽
 const HERO_HEAD_FRONT_128 = [
-  '.........KKKKKKKKKKKKKKKK...........',
-  '.....KKKKKKKKKKKKKKKKKKKKKKKK.......',
-  '....KKKKKKKKKKKKKKKKKKKKKKKKKK......',
-  '....KKKKKKKKKKKKKKKKKKKKKKKKKK......',
-  '...KKKKKKKKKKKKLKKKKLKKKKKKKKKK.....',
-  '...KKKKKKKKLKKKLHKKKLKKKKKKKKKK.....',
-  '..KKKKKKKKKLHKLKHKKKKLKKKLKKKKKK....',
-  '.KKKKKKKKKLKHKLKHKKKKLHKKLKKKKKKK...',
-  'KKKKKKKKKLKHKKKHKKKKKKLKKKLKKKKKKK..',
-  'KKKKKKKKKLKHKKKHKKKKKKKHKKLKKKKKKK..',
-  'KKKKKKKKKKKHKKKKKKHKKKKKKKKLKKKKKK..',
-  'KKKKKKKKKKKKKHKKKKHKKKKHKKKKKKKKKK..',
-  '.KKKKKKKKKKKKHKKKKHKKKKHKKKKKKKKK...',
-  '.KKKKKKKKKKKHHKKKKHKKKKHKKKKKKKKK...',
-  'KKKKKKKKKKKKHKKKKKHKKKKHKKKKKKKKKK..',
-  'KKKKKKKKKKKKHKKKKKKKKKKKHKKKKKKKK...',
-  'K.KKKKKKKKKKKKKKKKKKKKKKKKKKKKKK....',
-  '..KKKKKKKKKKBKKKKKKKKKKBBKBKK.......',
-  '..KKKKKKKKKBSBKKKBBBBKBSSBSBKMMMM...',
-  '..KKKKKKKKBSSSKKKSSSSKSSSSSSMMMMM...',
-  '..KKKKKKKBSEESBKKSSSSBEEESSSMMMMMM..',
-  '..KKKKKKKEEEEEEEESSEEEEEEEEEMMMOMM..',
-  '...KKKKKKSVWJJSBESSSVJJWJJSSEMMOOM..',
-  '...KKKKKKSVIJISSSNNSVIIJIISSMMMMOM..',
-  '...KKKKKDSVIIISSSNSSSVIIIVSSMMMMO...',
-  '...KK.KK.DSMMMMSSNSSSSMIMMSSMMMMO...',
-  '...KK.KK.DSSSSSSSNSSSSSSSSSSM.MMM...',
-  '......K..DSSSSSSNSSSSSSSSSSD........',
-  '..........DSSSSSNNSSSSSSSSSD........',
-  '..........DSSSSSSSMSSSSSSSD.........',
-  '..........DSSSSSSSSSSSSSSD..........',
-  '...........DSSSSSSSSSSSSSD..........',
-  '...........DSSSSRQRRSSSSD...........',
-  '............DSSSSSSSSSSD............',
-  '.............DSSSSSSSSD.............',
-  '.............DSSSSSSSD..............',
-  '..............DSSSSSD...............',
-  '...............DSSD.................',
-  '....................................',
-  '....................................',
-  '....................................',
+  '............KKKKKKKKKKKK............',
+  '.........KKKKKKKKKKKKKKKKKK.........',
+  '........KKKKKKKKKKKKKKKKKKKK........',
+  '......KKKKKKKKKKKKKKKKKKKKKKKK......',
+  '.....KKKKKKKKKKKKKKLKKKKKKKKKKKK....',
+  '....KKKKKKKKLLHKKKKLKKKKKKKKKKKKK...',
+  '...KKKKKKKKKLKHKKKKLKKKKHLKKKKKKKK..',
+  '..KKKKKKKKHKLKHKKKKLKKKKKHLKKKKKKK..',
+  '..KKKKKKKKHKLHKKKKKHKKKKKHLKKKKKKK..',
+  '.KKKKKKKKHKKKHKKKKKHKKKKKHLKKKKKKKK.',
+  '.KKKKKKKKHKKKHKKKKKHKKKKKHKKKKKKKKKK',
+  'KKKKKKKKKHKKKKKKKKKKKKKKKKHKKKKKKKKK',
+  '.KKKKKKKHKKKKKKKKKKKKKKKKKKHKKKKKKK.',
+  '.KKKKKKKHKKKHKKKKHKKKKHKKKKHKKKKKKK.',
+  '.KKKKKKKKKKKHKKKKHKKKKHKKKKHKKKKKKK.',
+  '.KKKKKKKKKKKHKKKKHKKKKHKKKKHKKKKKKK.',
+  '.KKKKKKKKKKHHKKKKHKKKKHBKBBSKKKKKKK.',
+  '.KKKKKKKKKKHKKKKKHKKBKSSBSSSBKKKKKK.',
+  '.KKKKKKKKBKSKKKKKSBBSBSSSSSSSBKKKK..',
+  '.KKKKKKKKSKSBKBKKSSSSSSSSSSSSSKKKK..',
+  '.KKKKKBKKSBSSKSBKSSSSSJEEEEESMKKK...',
+  '.KKKKKSKBSSISBEEKSSEEEEEEESSEMMMM...',
+  '.KKKKKSEEEEEEESEBSSSVIJJJVSSSMMMMM..',
+  '.KKKKKSBEEWJJVSNSSSSVIIJIVSSSMMMOD..',
+  '.KKKKKDSSIIJISSNSSSSSSIISSSSSMMMOM..',
+  '.KKKKKDSSVIIISSNSSSSSSMMMMSSMMMOOM..',
+  '.KKKKKKDSSMMMMSNSSSSSSSSSSSSMMMMOM..',
+  '...KKK.DSSSSSSSNSSSSSSSSSSSSSMMMOM..',
+  '....K..DSSSSSSSNSSSSSSSSSSSSSDMMM...',
+  '.......DSSSSSSSNSSSSSSSSSSSSSDMM....',
+  '........DSSSSSSNNMSSSSSSSSSSSD......',
+  '........DSSSSSSSSSSSSSSSSSSSSD......',
+  '.........DSSSSSSSSSSSSSSSSSSD.......',
+  '..........DSSSSSRRRRRSSSSSSD........',
+  '...........DSSSMSSQSSSSSSSD.........',
+  '............DSSSSSSSSSSSSD..........',
+  '.............DSSSSSSSSSSD...........',
+  '...............DSSSSSSSD............',
+  '................DSSSSSD.............',
+  '.................DSSSD..............',
+  '...................DD...............',
   '....................................',
 ];
 
@@ -256,7 +255,7 @@ function drawRig(g, look, pose, S = 1) {
   }
   if (pose.hairUp) R(hx + 5, hy - 1, 2, 1, P.K), R(hx + 10, hy - 1, 2, 1, P.K);   // 떨어질 때 정수리 머리가 살짝 뜸
   // 128px 정면 얼굴은 턱이 짧아서 2칸 내려 목에 붙인다
-  g.drawImage(head, hx * S, (hy + (S > 1 && pose.front ? 2 : 0)) * S);
+  g.drawImage(head, hx * S, (hy + (S > 1 && pose.front ? 1 : 0)) * S);
   if (S > 1 && !pose.front) R(hx + 4.5, hy + 12, 0.5, 1.5, P.D);   // 128px: 귀 안쪽
 
   arm(pose.handF, true);
@@ -310,11 +309,11 @@ function bakeFrame(look, pose, S = 1) {
   const [body, b] = Pixel.canvas(W, H);
   b.translate(4 * S, 2 * S); drawRig(b, look, pose, S); b.setTransform(1, 0, 0, 1, 0, 0);
   if (pose.blink) {   // 눈 깜빡임 (정면 얼굴): 눈 자리를 피부로 덮고 감은 눈 선
-    const hx = (4 + 7) * S, hy = (2 + (pose.bob || 0) - 1 + (S > 1 ? 2 : 0)) * S;
-    if (S > 1) {   // 128px 전용 얼굴: 눈(가로 8~16, 19~28 / 세로 20~25)을 덮고 감은 눈 선
-      for (const [ex, ew] of [[8, 9], [19, 10]]) {
-        Pixel.rect(b, hx + ex, hy + 21, ew, 5, look.pal.S);
-        Pixel.rect(b, hx + ex, hy + 22, ew, 1, look.pal.E); Pixel.rect(b, hx + ex + 1, hy + 23, ew - 2, 1, look.pal.E);
+    const hx = (4 + 7) * S, hy = (2 + (pose.bob || 0) - 1 + (S > 1 ? 1 : 0)) * S;
+    if (S > 1) {   // 128px 전용 얼굴을 덮고 감은 눈 선
+      for (const [ex, ew, ey] of [[8, 7, 22], [20, 8, 20]]) {   // 눈마다 높이가 다름 (기울어진 얼굴)
+        Pixel.rect(b, hx + ex, hy + ey, ew, 5, look.pal.S);
+        Pixel.rect(b, hx + ex, hy + ey + 2, ew, 1, look.pal.E);
       }
     } else for (const ex of [2, 11]) {
       Pixel.rect(b, hx + ex * S, hy + 11 * S, 5 * S, 2 * S, look.pal.S);
