@@ -36,9 +36,11 @@ addEventListener('resize', resize); resize();
 function drawMinimap() {
   const mw = 160, mh = 6, mx = VIEW_W - mw - 10, my = 10;
   ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(mx - 2, my - 2, mw + 4, mh + 4);
-  for (let i = 0; i < CAR_COUNT; i++) {
+  let cx = 0;
+  for (const cw of bg.carWidths) {
     ctx.fillStyle = '#5a5e66';
-    ctx.fillRect(mx + Math.round(i * CAR_W / bg.worldW * mw) + 1, my, Math.round(CAR_W / bg.worldW * mw) - 2, mh);
+    ctx.fillRect(mx + Math.round(cx / bg.worldW * mw) + 1, my, Math.round(cw / bg.worldW * mw) - 2, mh);
+    cx += cw;
   }
   ctx.strokeStyle = '#fff';
   ctx.strokeRect(mx + Math.round(camera.x / bg.worldW * mw) + 0.5, my - 1.5, Math.round(VIEW_W / bg.worldW * mw), mh + 3);
@@ -49,9 +51,14 @@ function drawMinimap() {
 // 맵 끝 연결문에 붙은 채로 계속 걸으면 다음(이전) 스테이지로 넘어간다
 const fade = { t: 0, dir: 0, next: 0, enterX: 0 };
 let banner = 1.5;   // 스테이지 이름 표시 시간
+let bannerMsg = null;
+// 출구가 있는 스테이지는 출구 문 가운데까지만 걸어갈 수 있다
+const actorMaxX = () => (bg.exitX !== null ? bg.exitX : bg.worldW - actor.w / 2);
 function checkStageExit(dir) {
   if (fade.dir) return;
-  const atRight = actor.x >= bg.worldW - actor.w / 2 - 0.5, atLeft = actor.x <= actor.w / 2 + 0.5;
+  const atRight = actor.x >= actorMaxX() - 0.5, atLeft = actor.x <= actor.w / 2 + 0.5;
+  // 출구 문: 다음 스테이지는 아직 없으므로 안내만 띄우고 문 앞으로 돌려보낸다
+  if (dir > 0 && atRight && bg.exitX !== null) { Object.assign(fade, { dir: 1, next: stageIndex, enterX: bg.exitX - 120, msg: '다음 스테이지 준비 중' }); return; }
   if (dir > 0 && atRight && stageIndex < stages.length - 1) Object.assign(fade, { dir: 1, next: stageIndex + 1, enterX: 60 });
   if (dir < 0 && atLeft && stageIndex > 0) Object.assign(fade, { dir: 1, next: stageIndex - 1, enterX: stages[stageIndex - 1].worldW - 60 });
 }
@@ -64,7 +71,7 @@ function updateFade(dt) {
     camera.worldW = bg.worldW;
     actor.x = fade.enterX; actor.vx = 0;
     camera.snap(actor.x);
-    banner = 1.5;
+    banner = fade.msg ? 2 : 1.5; bannerMsg = fade.msg || null; fade.msg = null;
   } else if (fade.t <= 0) { fade.t = 0; fade.dir = 0; }
 }
 
@@ -73,10 +80,11 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const dir = fade.dir ? 0 : (input.right ? 1 : 0) - (input.left ? 1 : 0);
   actor.vx += (dir * 200 - actor.vx) * Math.min(1, dt * 10);
-  actor.x = Math.max(actor.w / 2, Math.min(bg.worldW - actor.w / 2, actor.x + actor.vx * dt)); // 맵 끝까지 붙을 수 있음
+  actor.x = Math.max(actor.w / 2, Math.min(actorMaxX(), actor.x + actor.vx * dt)); // 맵 끝까지 붙을 수 있음
   checkStageExit((input.right ? 1 : 0) - (input.left ? 1 : 0));
   updateFade(dt);
   banner = Math.max(0, banner - dt);
+  if (banner === 0) bannerMsg = null;
   camera.follow(actor.x, dt);
   bg.update(dt);
 
@@ -95,9 +103,9 @@ function frame(now) {
   if (banner > 0) {
     ctx.globalAlpha = Math.min(1, banner / 0.5);
     ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
-    ctx.fillStyle = '#000'; ctx.fillText(bg.stage.name, VIEW_W / 2 + 1, 61);
-    ctx.fillStyle = '#e2f6ff'; ctx.fillText(bg.stage.name, VIEW_W / 2, 60);
-    ctx.font = '10px monospace'; ctx.fillStyle = '#9fb4d8'; ctx.fillText('지하철 3호선 · ' + bg.stage.cars, VIEW_W / 2, 76);
+    ctx.fillStyle = '#000'; ctx.fillText(bannerMsg || bg.stage.name, VIEW_W / 2 + 1, 61);
+    ctx.fillStyle = '#e2f6ff'; ctx.fillText(bannerMsg || bg.stage.name, VIEW_W / 2, 60);
+    ctx.font = '10px monospace'; ctx.fillStyle = '#9fb4d8'; if (!bannerMsg) ctx.fillText('지하철 3호선 · ' + bg.stage.cars, VIEW_W / 2, 76);
     ctx.textAlign = 'left'; ctx.globalAlpha = 1;
   }
   if (fade.t > 0) { ctx.fillStyle = `rgba(0,0,0,${fade.t})`; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }

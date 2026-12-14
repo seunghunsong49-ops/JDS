@@ -22,15 +22,20 @@ const CAR_LAYOUT = [
 ];
 const CAR_W = CAR_LAYOUT.reduce((s, p) => s + p[1], 0);
 const CAR_COUNT = 3;          // 스테이지 하나당 객차 수
-const WORLD_W = CAR_W * CAR_COUNT;
 
 // 스테이지 목록. 2스테이지는 1스테이지 끝 연결문 너머의 다음 객차들이다.
 // 뒤로 갈수록 꺼진 형광등과 깨진 창이 늘어난다.
 const STAGES = [
   { name: '스테이지 1', cars: '1~3호차', seed: 303, crack: 0.16, hole: 0.27, lightOff: 0.10 },
-  { name: '스테이지 2', cars: '4~6호차', seed: 606, crack: 0.20, hole: 0.40, lightOff: 0.30 },
+  { name: '스테이지 2', cars: '4~6호차', seed: 606, crack: 0.20, hole: 0.40, lightOff: 0.30, exit: true },
 ];
 let CUR = STAGES[0];   // 지금 그리고 있는 스테이지 설정
+
+// 출구가 있는 마지막 객차: 마지막 긴 좌석 다음이 바로 열리고 부서진 문 (맵 끝)
+const EXIT_LAYOUT = [...CAR_LAYOUT.slice(0, 8), ['exit', 104]];
+function stageLayouts(cfg) {
+  return Array.from({ length: CAR_COUNT }, (_, i) => (cfg.exit && i === CAR_COUNT - 1 ? EXIT_LAYOUT : CAR_LAYOUT));
+}
 
 // 밤 지하철 팔레트: 채도 낮은 푸른 회색, 어두운 남색 좌석, 차가운 형광등
 const P = {
@@ -242,13 +247,77 @@ function inkOutline(ctx, w, h) {
   ctx.putImageData(img, 0, 0);
 }
 
+// 맵 끝 출구: 왼쪽 문짝은 열려 있고 오른쪽 문짝은 찌그러져 떨어져 나간 문
+// 문 너머는 어두운 터널. 다음 스테이지로 나가는 곳.
+function drawExit(ctx, x, w, rnd) {
+  const ox = x + 14, ow = 72, top = Y.doorTop, bot = Y.floor, h = bot - top;
+  Pixel.rect(ctx, ox - 6, top - 6, ow + 12, h + 6, P.wallLo);
+  // 문 너머: 어두운 터널
+  Pixel.dither(ctx, ox, top, ow, h, ['#020306', '#070a10', '#0e1522', '#080b12']);
+  Pixel.rect(ctx, ox, top + 40, ow, 1, '#141b28');
+  Pixel.rect(ctx, ox, top + 46, ow, 1, '#111723');
+  // 멀리 깜빡이는 비상등
+  const [gl, gctx] = Pixel.canvas(60, 60);
+  const g = gctx.createRadialGradient(30, 30, 1, 30, 30, 28);
+  g.addColorStop(0, 'rgba(255,90,70,0.7)'); g.addColorStop(1, 'rgba(255,90,70,0)');
+  gctx.fillStyle = g; gctx.fillRect(0, 0, 60, 60);
+  Pixel.ditherAlpha(gl, 4);
+  ctx.drawImage(gl, ox + 34, top + 4);
+  Pixel.rect(ctx, ox + 62, top + 32, 4, 3, '#ff7a5a');
+  // 바닥 쪽 잔해 실루엣
+  for (let i = 0; i < ow; i++) {
+    const rh = 6 + Math.floor(Math.abs(Math.sin(i * 0.35) * 8 + Math.sin(i * 1.7) * 3));
+    Pixel.rect(ctx, ox + i, bot - rh, 1, rh, '#05070b');
+  }
+  Pixel.rect(ctx, ox, bot - 2, ow, 2, '#3a4457');   // 문턱
+
+  // 왼쪽 문짝: 벽 속으로 거의 다 열림 (끝부분만 보임)
+  Pixel.dither(ctx, ox, top, 6, h, ['#6b7791', '#56627b', '#3c4659']);
+  Pixel.rect(ctx, ox + 6, top, 2, h, '#1a1f2a');      // 고무 패킹
+
+  // 오른쪽 문짝: 위쪽이 안으로 꺾이고 귀퉁이가 뜯겨 나감
+  const lw = 34;
+  const [leaf, lctx] = Pixel.canvas(lw, h);
+  Pixel.dither(lctx, 0, 0, lw, h, ['#6b7791', '#56627b', '#4a556d', '#3c4659']);
+  Pixel.rect(lctx, 0, 0, 2, h, '#1a1f2a');
+  Pixel.rect(lctx, 6, Y.doorWinTop - top - 4, lw - 12, Y.doorWinBot - Y.doorWinTop + 8, P.frame);
+  Pixel.rect(lctx, 10, Y.doorWinTop - top, lw - 20, Y.doorWinBot - Y.doorWinTop, '#06080d');  // 유리 없음
+  for (let i = 0; i < 6; i++) Pixel.line(lctx, 10 + i * 2, Y.doorWinTop - top, 9 + i * 3, Y.doorWinTop - top + 6 + (i % 3) * 4, '#a8bedd');
+  Pixel.rect(lctx, 0, Y.stripe - top, lw, 3, P.stripe);
+  // 찌그러진 자국
+  for (const [a, b, c2, d] of [[4, 150, 28, 164], [8, 176, 22, 196], [3, 200, 30, 190]]) Pixel.line(lctx, a, b - top + 40, c2, d - top + 40, '#2a3142');
+  // 뜯겨 나간 오른쪽 위 귀퉁이
+  for (let r = 0; r < 40; r++) lctx.clearRect(lw - Math.max(0, 14 - Math.floor(r / 3) - (r % 4 === 0 ? 2 : 0)), r, 20, 1);
+  // 한 줄씩 밀어 그려서 위쪽이 기울어진 느낌
+  for (let r = 0; r < h; r++) {
+    const shift = Math.round((1 - r / h) * 14);
+    ctx.drawImage(leaf, 0, r, lw, 1, ox + ow - lw - shift, top + 6 + r * (h - 6) / h, lw, 1);
+  }
+  // 늘어진 전선
+  for (let i = 0; i < 16; i++) Pixel.rect(ctx, ox + 50 + Math.round(Math.sin(i * 0.6) * 2), top + i * 2, 1, 2, '#c9a24a');
+  Pixel.rect(ctx, ox + 49, top + 32, 3, 2, '#ffe08a');
+  // 바닥에 떨어진 파편
+  for (let i = 0; i < 40; i++) {
+    const px = Math.round(ox - 30 + rnd() * (ow + 30)), py = Math.round(Y.floor + 6 + rnd() * 44);
+    const big = rnd() < 0.25;
+    Pixel.rect(ctx, px, py, big ? 4 + Math.floor(rnd() * 4) : 1 + Math.floor(rnd() * 2), big ? 2 : 1, big ? '#56627b' : (rnd() < 0.5 ? '#b9cde8' : '#7d93b8'));
+  }
+  // 문 오른쪽 남은 벽
+  Pixel.dither(ctx, ox + ow + 6, Y.ceil, w - (ox + ow + 6 - x), Y.floor - Y.ceil, ['#2c3446', '#3a4457', '#2c3446']);
+  return ox + ow / 2;
+}
+
 function buildInterior() {
-  const [c, ctx] = Pixel.canvas(WORLD_W, VIEW_H);
+  const layouts = stageLayouts(CUR);
+  const widths = layouts.map(l => l.reduce((s, p) => s + p[1], 0));
+  const W = widths.reduce((a, b) => a + b, 0);
+  const [c, ctx] = Pixel.canvas(W, VIEW_H);
   const rnd = Pixel.rng(CUR.seed);
   shardSpots.length = 0;
   const lights = [];
-  for (let car = 0; car < CAR_COUNT; car++) {
-    const ox = car * CAR_W;
+  let exitX = null;
+  for (let car = 0, ox = 0; car < CAR_COUNT; ox += widths[car], car++) {
+    const CAR_W = widths[car];
     Pixel.dither(ctx, ox, 0, CAR_W, Y.ceil, ['#0b0e15', '#141823', '#1d2331']);
     Pixel.rect(ctx, ox, Y.ceil - 4, CAR_W, 4, P.ceilEdge);
     // 길게 이어진 형광등
@@ -266,9 +335,10 @@ function buildInterior() {
       Pixel.rect(ctx, ox + Math.floor(rnd() * CAR_W), Y.floor + 4 + Math.floor(rnd() * 58), 2, 1, rnd() < 0.5 ? P.speck : P.floorLine);
     }
     let x = ox;
-    CAR_LAYOUT.forEach(([type, w, people], idx) => {
+    layouts[car].forEach(([type, w, people], idx) => {
       if (type === 'seat') drawSeat(ctx, x, w, people, rnd);
       else if (type === 'door') drawDoor(ctx, x, w, rnd);
+      else if (type === 'exit') exitX = drawExit(ctx, x, w, rnd);
       else drawEnd(ctx, x, w, idx === 0);
       x += w;
     });
@@ -280,15 +350,15 @@ function buildInterior() {
       Pixel.rect(ctx, px, py, rnd() < 0.3 ? 2 : 1, 1, rnd() < 0.5 ? '#b9cde8' : '#7d93b8');
     }
   }
-  inkOutline(ctx, WORLD_W, VIEW_H);
+  inkOutline(ctx, W, VIEW_H);
   ctx.fillStyle = 'rgba(0,0,0,0.25)';
-  ctx.fillRect(0, Y.floor + 3, WORLD_W, 10);
-  return [c, lights];
+  ctx.fillRect(0, Y.floor + 3, W, 10);
+  return { canvas: c, lights, widths, exitX };
 }
 
 // 형광등 빛 번짐 (가산 합성으로 위에 얹음)
-function buildGlow(lights) {
-  const [c, ctx] = Pixel.canvas(WORLD_W, VIEW_H);
+function buildGlow(lights, W) {
+  const [c, ctx] = Pixel.canvas(W, VIEW_H);
   for (const lx of lights) {
     const g = ctx.createRadialGradient(lx, 18, 4, lx, 18, 150);
     g.addColorStop(0, 'rgba(150,215,255,0.38)');
@@ -350,8 +420,11 @@ class SubwayBackground {
   constructor(stageIndex = 0) {
     this.stage = STAGES[stageIndex];
     CUR = this.stage;
-    [this.interior, this.lights] = buildInterior();
-    this.glow = buildGlow(this.lights);
+    const built = buildInterior();
+    this.interior = built.canvas;
+    this.carWidths = built.widths;     // 미니맵용
+    this.exitX = built.exitX;          // 출구 문 가운데 (없으면 null)
+    this.glow = buildGlow(built.lights, this.interior.width);
     this.particles = Array.from({ length: 90 }, (_, i) => ({
       x: Math.random() * VIEW_W, y: Math.random() * VIEW_H, z: 0.6 + Math.random() * 0.8,
       s: Math.random() < 0.2 ? 2 : 1, ph: Math.random() * 6.28, vy: 4 + Math.random() * 10,
@@ -366,7 +439,7 @@ class SubwayBackground {
     this.vignette = v;
     this.tunnel = buildTunnel();
     this.fore = buildForeground();
-    this.worldW = WORLD_W;
+    this.worldW = this.interior.width;
     this.tunnelScroll = 0;
     this.trainSpeed = 900;   // 터널이 흘러가는 속도 (px/s)
     this.running = true;
