@@ -51,8 +51,31 @@ function drawMinimap() {
 
 // 맵 끝 연결문에 붙은 채로 계속 걸으면 다음(이전) 스테이지로 넘어간다
 const fade = { t: 0, dir: 0, next: 0, enterX: 0 };
-let banner = 1.5;   // 스테이지 이름 표시 시간
+let banner = 2.5;   // 스테이지 이름 표시 시간
 let bannerMsg = null;
+
+// 제목 글자: 번지지 않게 알파를 0/1 로 자르고 어두운 테두리를 두른다 (한 번 만들면 재사용)
+const titleCache = {};
+function titleSprite(text, font, color = '#eef6ff') {
+  const key = text + font + color;
+  if (titleCache[key]) return titleCache[key];
+  const [m, mctx] = Pixel.canvas(8, 8);
+  mctx.font = font;
+  const w = Math.ceil(mctx.measureText(text).width) + 4, h = Math.ceil(parseInt(font.match(/(\d+)px/)[1]) * 1.4) + 4;
+  m.width = w; m.height = h;
+  mctx.font = font; mctx.textBaseline = 'middle'; mctx.fillStyle = color;
+  mctx.fillText(text, 2, h / 2);
+  const img = mctx.getImageData(0, 0, w, h), d = img.data;
+  for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 120 ? 255 : 0;
+  mctx.putImageData(img, 0, 0);
+  const [o, octx] = Pixel.canvas(w, h);
+  octx.drawImage(m, 0, 0); octx.globalCompositeOperation = 'source-in';
+  octx.fillStyle = '#05070c'; octx.fillRect(0, 0, w, h);
+  const [c, cctx] = Pixel.canvas(w + 2, h + 3);
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [-1, 1], [1, -1], [-1, -1], [0, 2], [1, 2]]) cctx.drawImage(o, 1 + dx, 1 + dy);
+  cctx.drawImage(m, 1, 1);
+  return (titleCache[key] = c);
+}
 // 출구가 있는 스테이지는 출구 문 가운데까지만 걸어갈 수 있다
 const actorMaxX = () => (bg.exitX !== null ? bg.exitX : bg.worldW - actor.w / 2);
 function checkStageExit(dir) {
@@ -142,7 +165,7 @@ function updateFade(dt) {
     camera.worldW = bg.worldW;
     actor.x = fade.enterX; actor.vx = 0;
     camera.snap(actor.x);
-    banner = fade.msg ? 2 : 1.5; bannerMsg = fade.msg || null; fade.msg = null;
+    banner = fade.msg ? 2 : 2.5; bannerMsg = fade.msg || null; fade.msg = null;
   } else if (fade.t <= 0) { fade.t = 0; fade.dir = 0; }
 }
 
@@ -174,11 +197,17 @@ function frame(now) {
   drawMinimap();
   if (banner > 0) {
     ctx.globalAlpha = Math.min(1, banner / 0.5);
-    ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
-    ctx.fillStyle = '#000'; ctx.fillText(bannerMsg || bg.stage.name, VIEW_W / 2 + 1, 61);
-    ctx.fillStyle = '#e2f6ff'; ctx.fillText(bannerMsg || bg.stage.name, VIEW_W / 2, 60);
-    ctx.font = '10px monospace'; ctx.fillStyle = '#9fb4d8'; if (!bannerMsg) ctx.fillText('지하철 3호선 · ' + bg.stage.cars, VIEW_W / 2, 76);
-    ctx.textAlign = 'left'; ctx.globalAlpha = 1;
+    if (bannerMsg) {
+      const m = titleSprite(bannerMsg, 'bold 16px sans-serif');
+      ctx.drawImage(m, Math.round((VIEW_W - m.width) / 2), 48);
+    } else {
+      // 위: 작은 "스테이지 1", 아래: 큰 "3807번 칸"
+      const small = titleSprite(bg.stage.name, 'bold 12px sans-serif', '#9fb4d8');
+      const big = titleSprite(bg.stage.title, 'bold 28px sans-serif');
+      ctx.drawImage(small, Math.round((VIEW_W - small.width) / 2), 40);
+      ctx.drawImage(big, Math.round((VIEW_W - big.width) / 2), 40 + small.height);
+    }
+    ctx.globalAlpha = 1;
   }
   if (fade.t > 0) { ctx.fillStyle = `rgba(0,0,0,${fade.t})`; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
   if (debug) {
