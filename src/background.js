@@ -21,8 +21,16 @@ const CAR_LAYOUT = [
   ['seat', 280, 7], ['door', 72], ['seat', 280, 7], ['door', 72], ['seat', 144, 3], ['end', 48],
 ];
 const CAR_W = CAR_LAYOUT.reduce((s, p) => s + p[1], 0);
-const CAR_COUNT = 6;          // 객차 수 (늘리면 맵이 길어짐)
+const CAR_COUNT = 3;          // 스테이지 하나당 객차 수
 const WORLD_W = CAR_W * CAR_COUNT;
+
+// 스테이지 목록. 2스테이지는 1스테이지 끝 연결문 너머의 다음 객차들이다.
+// 뒤로 갈수록 꺼진 형광등과 깨진 창이 늘어난다.
+const STAGES = [
+  { name: '스테이지 1', cars: '1~3호차', seed: 303, crack: 0.16, hole: 0.27, lightOff: 0.10 },
+  { name: '스테이지 2', cars: '4~6호차', seed: 606, crack: 0.20, hole: 0.40, lightOff: 0.30 },
+];
+let CUR = STAGES[0];   // 지금 그리고 있는 스테이지 설정
 
 // 밤 지하철 팔레트: 채도 낮은 푸른 회색, 어두운 남색 좌석, 차가운 형광등
 const P = {
@@ -75,8 +83,8 @@ function drawWindowPane(ctx, x, y, w, h, rnd) {
   }
   if (!rnd) return;
   const roll = rnd();
-  if (roll < 0.16) crackGlass(ctx, x, y, w, h, rnd, false);
-  else if (roll < 0.27) crackGlass(ctx, x, y, w, h, rnd, true);
+  if (roll < CUR.crack) crackGlass(ctx, x, y, w, h, rnd, false);
+  else if (roll < CUR.hole) crackGlass(ctx, x, y, w, h, rnd, true);
 }
 
 // 금 간 유리 / 뚫린 유리
@@ -236,7 +244,8 @@ function inkOutline(ctx, w, h) {
 
 function buildInterior() {
   const [c, ctx] = Pixel.canvas(WORLD_W, VIEW_H);
-  const rnd = Pixel.rng(303);
+  const rnd = Pixel.rng(CUR.seed);
+  shardSpots.length = 0;
   const lights = [];
   for (let car = 0; car < CAR_COUNT; car++) {
     const ox = car * CAR_W;
@@ -244,7 +253,7 @@ function buildInterior() {
     Pixel.rect(ctx, ox, Y.ceil - 4, CAR_W, 4, P.ceilEdge);
     // 길게 이어진 형광등
     for (let lx = ox + 56; lx < ox + CAR_W - 56; lx += 112) {
-      const broken = rnd() < 0.1;
+      const broken = rnd() < CUR.lightOff;
       Pixel.rect(ctx, lx - 2, 10, 104, 12, '#0c0f16');
       Pixel.rect(ctx, lx, 12, 100, 8, broken ? P.tubeOff : P.tube);
       if (!broken) { Pixel.rect(ctx, lx, 18, 100, 2, P.tubeEdge); lights.push(lx + 50); }
@@ -338,7 +347,9 @@ function buildForeground() {
 }
 
 class SubwayBackground {
-  constructor() {
+  constructor(stageIndex = 0) {
+    this.stage = STAGES[stageIndex];
+    CUR = this.stage;
     [this.interior, this.lights] = buildInterior();
     this.glow = buildGlow(this.lights);
     this.particles = Array.from({ length: 90 }, (_, i) => ({
