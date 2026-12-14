@@ -80,7 +80,7 @@ function drawWindowPane(ctx, x, y, w, h, rnd) {
   // 푸른 유리 (위가 조금 더 밝은 디더링 그라데이션)
   const [g, gctx] = Pixel.canvas(w, h);
   Pixel.dither(gctx, 0, 0, w, h, ['#a8c0e2', '#86a2cc', '#6f8bb8']);
-  ctx.globalAlpha = 0.24; ctx.drawImage(g, x, y); ctx.globalAlpha = 1;
+  ctx.globalAlpha = 0.42; ctx.drawImage(g, x, y); ctx.globalAlpha = 1;
   ctx.fillStyle = 'rgba(220,235,255,0.16)';
   for (let i = 0; i < Math.min(22, h / 3); i++) {
     ctx.fillRect(x + 10 + i, y + h - 6 - i * 3, 4, 3);
@@ -300,6 +300,7 @@ function drawExit(ctx, x, w, rnd) {
   }
   // 문 오른쪽 남은 벽
   Pixel.dither(ctx, ox + ow + 6, Y.ceil, w - (ox + ow + 6 - x), Y.floor - Y.ceil, ['#2c3446', '#3a4457', '#2c3446']);
+  drawExit.rect = { x: ox, y: top, w: ow, h };
   return ox + ow / 2;
 }
 
@@ -368,7 +369,7 @@ function buildGlow(lights, W) {
   return c;
 }
 
-// 창밖: 해가 진 직후의 석양 하늘 (해는 없음) + 지나가는 도시 실루엣 + 다리 철골
+// 출구 문 너머: 해가 진 직후의 석양 하늘 (해는 없음) + 지나가는 도시 실루엣 + 다리 철골
 // 세 겹이 서로 다른 속도로 움직인다.
 const SKY_COLORS = ['#231c44', '#3b2659', '#6a3368', '#a8445f', '#df6a4c', '#f39a54', '#f8c27a'];
 function buildSky() {
@@ -421,6 +422,32 @@ function buildSky() {
   return { sky, far, near };
 }
 
+// 창밖 터널 (가로 640 반복)
+function buildTunnel() {
+  const W = 640;
+  const [c, ctx] = Pixel.canvas(W, VIEW_H);
+  const rnd = Pixel.rng(33);
+  Pixel.dither(ctx, 0, 0, W, VIEW_H, ['#10151f', '#1a2232', '#26304a', '#1e2738', '#10151f']);
+  for (let x = 0; x < W; x += 64) {
+    Pixel.rect(ctx, x, 0, 3, VIEW_H, '#151b28');
+    Pixel.rect(ctx, x + 3, 0, 1, VIEW_H, '#2a3448');
+  }
+  for (let i = 0; i < 140; i++) Pixel.rect(ctx, rnd() * W, 80 + rnd() * 110, 2, 2, '#252f42');
+  for (const [y, col] of [[104, '#2e384c'], [110, '#333e53'], [158, '#2a3346']]) Pixel.rect(ctx, 0, y, W, 2, col);
+  for (let x = 0; x < W; x += 160) Pixel.rect(ctx, x + 20, 100, 6, 14, '#39445a');
+  for (const lx of [80, 400]) {
+    const g = ctx.createRadialGradient(lx + 10, 132, 2, lx + 10, 132, 80);
+    g.addColorStop(0, 'rgba(190,230,255,0.5)');
+    g.addColorStop(1, 'rgba(190,230,255,0)');
+    const [gc, gx] = Pixel.canvas(180, 170);
+    gx.fillStyle = g; gx.translate(-(lx - 80), -50); gx.fillRect(lx - 80, 50, 180, 170);
+    Pixel.ditherAlpha(gc, 4);
+    ctx.drawImage(gc, lx - 80, 50);
+    Pixel.rect(ctx, lx, 128, 20, 6, '#e6f6ff');
+  }
+  return c;
+}
+
 function buildForeground() {
   const W = 900;
   const [c, ctx] = Pixel.canvas(W, 80);
@@ -448,6 +475,7 @@ class SubwayBackground {
     this.interior = built.canvas;
     this.carWidths = built.widths;     // 미니맵용
     this.exitX = built.exitX;          // 출구 문 가운데 (없으면 null)
+    this.exitRect = built.exitX !== null ? drawExit.rect : null;  // 노을이 보이는 문 구멍
     this.glow = buildGlow(built.lights, this.interior.width);
     this.particles = Array.from({ length: 90 }, (_, i) => ({
       x: Math.random() * VIEW_W, y: Math.random() * VIEW_H, z: 0.6 + Math.random() * 0.8,
@@ -461,7 +489,9 @@ class SubwayBackground {
     vctx.fillStyle = g; vctx.fillRect(0, 0, VIEW_W, VIEW_H);
     Pixel.ditherAlpha(v, 4);
     this.vignette = v;
+    this.tunnel = buildTunnel();
     this.sky = buildSky();
+    [this.mask, this.maskCtx] = Pixel.canvas(VIEW_W, VIEW_H);
     [this.room, this.roomCtx] = Pixel.canvas(VIEW_W, VIEW_H);
     this.fore = buildForeground();
     this.worldW = this.interior.width;
@@ -488,25 +518,35 @@ class SubwayBackground {
 
   // 터널 + 객실 + 조명 (캐릭터 뒤)
   drawBack(ctx, camX) {
-    // 1) 창밖 석양: 하늘(고정) → 먼 도시(느림) → 다리 철골(빠름)
-    ctx.drawImage(this.sky.sky, 0, 0);
-    const layer = (img, k, train) => {
-      const w = img.width, off = ((camX * k + this.tunnelScroll * train) % w + w) % w;
-      for (let x = -Math.floor(off); x < VIEW_W; x += w) ctx.drawImage(img, x, 0);
-    };
-    layer(this.sky.far, 0.15, 0.05);
-    layer(this.sky.near, 0.5, 0.6);
+    // 1) 맨 뒤: 석양 (출구 문 구멍으로만 보인다)
+    if (this.exitRect) {
+      ctx.drawImage(this.sky.sky, 0, 0);
+      const layer = (img, k, train) => {
+        const w = img.width, off = ((camX * k + this.tunnelScroll * train) % w + w) % w;
+        for (let x = -Math.floor(off); x < VIEW_W; x += w) ctx.drawImage(img, x, 0);
+      };
+      layer(this.sky.far, 0.15, 0);
+      layer(this.sky.near, 0.5, 0);
+    }
 
-    // 2) 객실은 따로 그려서 푸른 밤 톤 색보정 (창밖 노을 색은 그대로 둔다)
+    // 2) 창밖 터널 + 객실을 따로 그린 뒤 푸른 밤 톤으로 색보정
     const r = this.roomCtx;
     r.globalCompositeOperation = 'copy';
+    const tw = this.tunnel.width;
+    const off = ((camX * 0.4 + this.tunnelScroll) % tw + tw) % tw;
+    r.drawImage(this.tunnel, -Math.floor(off), 0);
+    r.globalCompositeOperation = 'source-over';
+    for (let x = -Math.floor(off) + tw; x < VIEW_W; x += tw) r.drawImage(this.tunnel, x, 0);
+    if (this.exitRect) { const e = this.exitRect; r.clearRect(e.x - camX, e.y, e.w, e.h); }
     r.drawImage(this.interior, camX, 0, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
+    const m = this.maskCtx;                          // 색보정 전 투명도 저장
+    m.globalCompositeOperation = 'copy'; m.drawImage(this.room, 0, 0);
     r.globalCompositeOperation = 'multiply';
     r.fillStyle = 'rgb(150,172,215)'; r.fillRect(0, 0, VIEW_W, VIEW_H);
     r.globalCompositeOperation = 'screen';
     r.fillStyle = 'rgba(30,45,70,0.35)'; r.fillRect(0, 0, VIEW_W, VIEW_H);
-    r.globalCompositeOperation = 'destination-in';   // 유리/문 구멍의 투명도 복원
-    r.drawImage(this.interior, camX, 0, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
+    r.globalCompositeOperation = 'destination-in';  // 문 구멍은 다시 투명하게
+    r.drawImage(this.mask, 0, 0);
     r.globalCompositeOperation = 'source-over';
     ctx.drawImage(this.room, 0, 0);
 
