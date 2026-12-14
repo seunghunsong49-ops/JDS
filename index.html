@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>JDS - Stage 1 지하철 3호선</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0b10; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  #help { position: fixed; left: 8px; bottom: 6px; color: #8a8a99; font: 12px monospace; }
+</style>
+</head>
+<body>
+<canvas id="game" width="640" height="360"></canvas>
+<div id="help">← → / A D 이동 · Space 점프 · T 열차 멈춤/출발 · F1 디버그</div>
+<script src="src/pixel.js"></script>
+<script src="src/background.js"></script>
+<script src="src/player.js"></script>
+<script src="src/camera.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
