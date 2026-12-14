@@ -9,7 +9,10 @@ let bg = stages[0];
 const camera = new Camera(VIEW_W, bg.worldW);
 
 // 캐릭터 자리 표시 (그림은 없고 위치/크기만). 나중에 진짜 캐릭터로 교체.
-const actor = { x: 200, w: 28, h: 64, vx: 0 };
+const actor = { x: 200, w: 28, h: 64, vx: 0, facing: 1, walkT: 0 };
+// 주인공 비율 비교용: 숫자키 3 = 3등신, 2 = 2등신
+const heroSprites = { 3: new Sprite('hero', 0, 3), 2: new Sprite('hero', 0, 2) };
+let heroRatio = 3;
 camera.snap(actor.x);
 
 const input = { left: false, right: false };
@@ -18,6 +21,8 @@ const keys = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'righ
 addEventListener('keydown', e => {
   if (keys[e.code]) { input[keys[e.code]] = true; e.preventDefault(); }
   if (e.code === 'KeyH') enterExit();
+  if (e.code === 'Digit3') heroRatio = 3;
+  if (e.code === 'Digit2') heroRatio = 2;
   if (e.code === 'KeyT') stages.forEach(s => s.toggleTrain());
   if (e.code === 'F1') { debug = !debug; e.preventDefault(); }
 });
@@ -204,6 +209,8 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const dir = fade.dir ? 0 : (input.right ? 1 : 0) - (input.left ? 1 : 0);
   actor.vx += (dir * 200 - actor.vx) * Math.min(1, dt * 10);
+  if (dir) actor.facing = dir;
+  actor.walkT = Math.abs(actor.vx) > 30 ? actor.walkT + dt * 8 : 0;
   actor.x = Math.max(actor.w / 2, Math.min(actorMaxX(), actor.x + actor.vx * dt)); // 맵 끝까지 붙을 수 있음
   checkStageExit((input.right ? 1 : 0) - (input.left ? 1 : 0));
   updateFade(dt);
@@ -215,8 +222,9 @@ function frame(now) {
   const camX = Math.round(camera.x);
   bg.drawBack(ctx, camX);
   // 캐릭터 자리 표시
-  ctx.strokeStyle = 'rgba(90,230,220,0.8)';
-  ctx.strokeRect(Math.round(actor.x - actor.w / 2 - camX) + 0.5, FLOOR_Y - actor.h + 0.5, actor.w - 1, actor.h - 1);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.fillRect(Math.round(actor.x - camX) - 12, FLOOR_Y - 1, 24, 3);   // 발밑 그림자
+  heroSprites[heroRatio].draw(ctx, actor.x - camX, FLOOR_Y, actor.facing, actor.walkT);
   bg.drawFront(ctx, camX);
   // 맵 바깥은 검게
   ctx.fillStyle = '#000';
@@ -248,4 +256,4 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-window.__game = { get bg() { return bg; }, camera, actor, stages, get stageIndex() { return stageIndex; } };
+window.__game = { heroSprites, setRatio: r => { heroRatio = r; }, get bg() { return bg; }, camera, actor, stages, get stageIndex() { return stageIndex; } };
