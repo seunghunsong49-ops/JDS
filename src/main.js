@@ -1,5 +1,5 @@
-// 화면은 1280x720. 배경과 UI 는 640x360 으로 그려 2배로 키우고, 캐릭터만 128px 로 세밀하게 그린다.
-const ZOOM = 2;
+// 화면은 2560x1440. 배경과 UI 는 640x360 으로 그려 4배로 키우고, 캐릭터만 256px 로 세밀하게 그린다.
+const ZOOM = 4;
 const canvas = document.getElementById('game');
 const screenCtx = canvas.getContext('2d');
 screenCtx.imageSmoothingEnabled = false;
@@ -14,7 +14,7 @@ const camera = new Camera(VIEW_W, bg.worldW);
 // 주인공 (움직임은 player.js, 그림은 character.js)
 const actor = new Player(200);
 // 주인공 (3등신 확정)
-const heroSprite = new Sprite('hero', 0, 2);   // 128px
+const heroSprite = new Sprite('hero', 0, 4);   // 256px
 camera.snap(actor.x);
 
 const input = { left: false, right: false };
@@ -42,6 +42,8 @@ function resize() {
   const s = Math.max(1, Math.floor(Math.min(innerWidth / VIEW_W, innerHeight / VIEW_H)));
   canvas.style.width = VIEW_W * s + 'px';
   canvas.style.height = VIEW_H * s + 'px';
+  // 실제 화면 픽셀이 4배보다 작으면(예: 1920 모니터) 줄일 때 부드럽게, 크면 또렷하게
+  canvas.style.imageRendering = s * devicePixelRatio >= ZOOM ? 'pixelated' : 'auto';
   camera.endPad = Math.round(CSS_PX_PER_CM / s);
 }
 addEventListener('resize', resize); resize();
@@ -225,10 +227,11 @@ function frame(now) {
 
   const camX = Math.round(camera.x);
   bg.drawBack(ctx, camX);
+  ctx.drawImage(bg.vignette, 0, 0);   // 비네트는 캐릭터 밑에 (256px 얼굴이 점무늬에 가리지 않게)
   screenCtx.drawImage(low, 0, 0, VIEW_W * ZOOM, VIEW_H * ZOOM);
   actor.draw(screenCtx, camX, heroSprite, ZOOM);
   ctx.clearRect(0, 0, VIEW_W, VIEW_H);
-  bg.drawFront(ctx, camX);
+  bg.drawFront(ctx, camX, false);
   // 맵 바깥은 검게
   ctx.fillStyle = '#000';
   if (camX < 0) ctx.fillRect(0, 0, -camX, VIEW_H);

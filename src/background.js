@@ -563,7 +563,7 @@ class SubwayBackground {
   }
 
   // 전경 + 색보정 + 입자 (캐릭터 앞)
-  drawFront(ctx, camX) {
+  drawFront(ctx, camX, vignette = true) {
     const fw = this.fore.width;
     const off = ((camX * 1.35) % fw + fw) % fw;
     for (let x = -Math.floor(off); x < VIEW_W; x += fw) ctx.drawImage(this.fore, x, 0);
@@ -579,6 +579,6 @@ class SubwayBackground {
     }
     ctx.restore();
 
-    ctx.drawImage(this.vignette, 0, 0);  // 디더링된 비네트
+    if (vignette) ctx.drawImage(this.vignette, 0, 0);  // 디더링된 비네트
   }
 }

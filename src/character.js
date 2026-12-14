@@ -161,6 +161,107 @@ const HERO_HEAD_FRONT_128_IMG = {
   ],
 };
 
+// 256px 정면 얼굴 (90x91): 보내 준 픽셀 머리 그림을 원래 픽셀 격자(약 13px 한 칸)대로 한 칸씩 읽어 옮김. 땀방울은 지움.
+// 만드는 법: tools/face_front_256.py, 결과 그림: tools/ref/hero_head_front_256.png
+// blink: 눈 감을 때 바꿀 칸 [x, y, 색]
+const HERO_HEAD_FRONT_256_IMG = {
+  pal: { A: '#010003', B: '#09060b', C: '#110e13', D: '#1a171c', E: '#211e23', F: '#322f34', G: '#2b282d', H: '#3c393e', I: '#373439', J: '#474449', K: '#403d42', L: '#514e53', M: '#5a4345', N: '#5c555c', O: '#634d4f', P: '#645e63', Q: '#6d5659', R: '#716970', S: '#776160', T: '#7d7170', U: '#84686a', V: '#857c7e', W: '#8b898a', X: '#907272', Y: '#9e96a0', Z: '#a08586', a: '#a28f8f', b: '#a29a94', c: '#a8a1ac', d: '#b1abb4', e: '#b49595', f: '#b8aea7', g: '#be9c9c', h: '#c1bfbb', i: '#c6a4a4', j: '#cab0ad', k: '#d5b6b4', l: '#d9c4be', m: '#ddd1cd', n: '#dfdadf', o: '#e5cac4', p: '#ebd3ce', q: '#f1f0f2', r: '#f3ddd6', s: '#f8f7f9', t: '#fdece2', u: '#fdf3ed', v: '#ffffff' },
+  rows: [
+    '...............................HHHHHFEDDDDDDDDD....CDB....................................',
+    '...........................BEEDFFGGGGEDDDDDDDDDD..BDDDCCCCB...............................',
+    '...........................FHEECCCCCCCDDDDDDDDDDD.BDDDDDDDDCCCCC..........................',
+    '.........................BCFCAAABBBBBBBDDDDDDDDDDEABDDDDDDDDDDEEB.B.......................',
+    '........................CEBBAAABDDDDDDCCDDDDDDDDEDEBBCCCCCDDDDDEFCCB......................',
+    '......................FFEBABCBEEECCCCDDDDDDDDDDDBBEECBBBBBCDDDDDEHFB......................',
+    '....................BFDEBAADCDDDDDDDDDDDDEEDDDDDBBBDCBBBBBBCDDDDDEHF.B....................',
+    '...................DEDBAGDDEDDDDDDDDDDDDDEEEDDDDDBBBBBBBBBBBDDDDDEFFFAB...................',
+    '...................FBBBDFDDDDDDDDDDDDDDDDDDDDDDDDBBBBBBBBBBBDDDDDEFFHGBB..................',
+    '..................GEAAHHDDDDDDDDDDDDDDBBBBBCCCDDDBBBBBBBBBBBDDDEEDEFHHFD..................',
+    '.................CDAFHHDDDDDDDDDDDDDBBBBBBBDDDDCBBBBBBBBBBBBDDDFHEFEHHFE..................',
+    '................BBAHHHHDDDDDDDDDDECBBBBCDDDDDBBBBBBBBBBBBBBBBBBBEHFHEDEEDD.C..............',
+    '...............BEHHHHHHFDDDDDDDDEBBBBBCDDDDCBBBBBCDCBBBBBBCDDDDDDEHHFEDDDDDGB.............',
+    '.............FGFHHHDDDDFDDDEEDDEEBBBBBDDDDDBBBBCCDDDDCBBBBDDDDDDDDDDEEDDDDDEHC............',
+    '............BHHDDDDDDDFDDDDEEEEEEEEDDEEDDDDCDDDDDDDDDBBBBBDDDDDDDDDDDDDDDDDDDHDD..........',
+    '..........CFFDBCCAABDEFFFDDEEEEEEEDEDEEEDDBDDDDDDDDDDDDDBBBCDDDDBBBBDDDDDDDDDHHH..........',
+    '........BEFBBB...HGDEFFFDDDDEDEEEEEEEEEEDDDDDDDDDDDDDDDDDBBBBBDDDBBBBBBCDDDDHHHHHC........',
+    '........FEB....CHHDDDFFEDDFEDDDEEEEEEEDEDDDDDDDDDDDEDEDDDDDDBBDDDDBBBBBDDDDDDHHHHHB.......',
+    '......EEB.....EHGDDDDDEDEGHEDDDEEEEEDDDDDDDDDDDEDEDDDDDDDDDDBBBCDDBBBBBCDEEDDDHHEEED......',
+    '....BDEB.....GHFDDDDDDDEEFFDEDDDEEEDDDDDDDDBCDDEDEBCDDDDDDDDCBBBDDCBBBBBCEFFDDFHDDDFE.....',
+    '....HD......FHHEDDDDDDDDDEDDHHFDDDDDDDDDEBBDDDDDDDCBDDDDDDDDDDBBBDDBBBBFBBCHFEDGDDDDF.....',
+    '...FD......HHHEDDDDDDDDDDDDBHHEEDDDDEHHEBBEDDDDDDCBBBCDDDDDDDDDDCDDDBBBFHBBBHFDDDDDDDC....',
+    '..FC......EHHEDDDDDDDDDDDDBDEHEDDDEEHHDCBDEDDDDDDBBBBBDDDDDDDDDDDDDDDBBCHHBBBEDDDBBDDDB...',
+    '.EC......DHHHDDDDDDDDDDDDBDDDGFFDEHHHECBBFEDDFEDBBBBBBDFDDDDDDDDDDDDFDBBCFDBBBEDCDBBDDD...',
+    '.E.......HHHFDDDDDDDDDDDCDDDDDHEDHHHDBBBCEDDFEFBBBBBBBCDDDDDDDDDDDDDFHBBBBBBBBCDDDBBDDD...',
+    'F........HEDDDDBBDDDDDDDBDDDDDDDEEDCBBBBEDDEDEBBBBBBBBCCFDDHDDDDDCEDHHFBBBBBBBBDDDDBBDDE..',
+    'F.......DHDDDCBBDDDDDDDBDDDDDEDDDDBBBBBCDDDDDDBBBBBBBBBBHHEHHFEDDBBDDDFCBBBBBBBBDDDBBBDD..',
+    '.......EHHDDDBBBDDDDDDBBDDDDEEDDDBBBBBDDDDDDDDBBBBDDDCBBHHFDHEFDDDBBBDGDBBBBBBBBBDDBBBDD..',
+    '.......HHHDCBBBBDDDDDBBDDDDDDDEEBBBBBDDDECDDDBBBBBDDDDBBBHFDDEDDCDDBBCEDBBBBBBBBBBDDBACDF.',
+    '.......HHECBBBBDDDDDDBBDDDDDDDDCBBBBBDDDDBDDDBBBBBDDDDDBBEFDCDDDDBDBBBECBBBBBBBABBDDBBADD.',
+    '.....BHHDBBBBBBDDDDDDBBDDDCDDDCCBBBBBDDDDBDDDBBBBBDDDDDCBBDDCBDDDBCBBBCBBBBBBBBBBBBDBBADD.',
+    '.....HHEDBBBBBCDDDDCBBDDDDBDDDBBBBBBBDDDCBDDBBBBBBDDCDDDBBDDCBDDDCBBBBBBDBBBBBBBABBDBDACD.',
+    '.....HHDDBBBBBDDDDDCBDDDDCCDDCBBBBBBBDDDBBDCBBBBBBDDBDDDBBBDDBBDDDBBBBBBDBBBBBBBABBBDDC.DD',
+    '....HHDDBBBBBBDDDDBBBBDDDBDEBBBBBBBBBDDCBBDBBBBBBBBDCDDDBBBBDBBBDDDBBBBBABBBBBBBBABBDDD.DD',
+    '....HEDDB.BBBBDDDDBBBBDDDBDBBBBBBBBBBDDBBBDBBBBBBBBDCCCDBBBBBEBBBCDBBBBBABBBBBBBBABBDDD.BD',
+    '...FHEDC..BBBBDDDCBBBBDDBBDBBBBBBBBBBDBBBBDBBBBBBBBCCBBDBBBBBCBBBBCDCBBBABBBBBBBBABBCDD.BD',
+    '...HHDB...BBBBDDDBBBBDDDBBBBBBBABBBBBCBBBBDBBBBBBBBBDBBDBBBBBBBBBBBDDBBBABBBBBBBBBBBBDD.BE',
+    '..CHDB...FBBBDDDBBBBBDDDBBBBBBBABBBBBBBBBBDBBBBBBBBBBBBCDBBBBBBBBBBBBBBBABBBBBBBBB.ABBD.BE',
+    '..FEC....FBBBDDDBBBBBDDDBBBBBBBABBBBBBBBBBDBBABBBBBBBCBBBBBBBBBBBBBBABBBABBBABBBBB..BBD.BE',
+    '.FHC.....EBBBDDDBBABBDDDBBBBBBBABBBBBBBBBBDBBAABBBBBBCBBBBBBBBBBBBBBABBBBBBBBABBBBB.BBD.E.',
+    '.HEB..BBGDBBBDDDBABBBDDDBBBBBBAABCBBBBBBBBCBBBBBBBBBBBBBBABBBBBBBBBBBABBBBBBBABBBBB..BE.E.',
+    '.HB....CFDBBBDDDBABBBCDDBBBBBBAABCBBBBBBBBBBBCBBBBBBBBBBBABBBBBBBBBBBBBBBBBBBABBBBB..BC...',
+    'HC.....DFEBBBDDBBABBBBDDBBBBBCAABCBBBBBBBBBBBCAABBABBBBBBABBBBBBBBBBBBBCBABBBBABBBB..BC...',
+    'H.....FFFDBBBDDBBBBBABEDBABBBCKBBECBBBBBBABBBCBAABAABBCBCBABABBBBBBBBCCCCABBBBABBBB..BCB..',
+    'H.....HHFDBBBDBBBBBBABDDBABBBCgABDCBBBBBBABBBCCAABAtBBCCCCABBABCCBBBBCCCCCBDCBBABBB..BBE..',
+    'H.....FHEDBBBDBBBBBBABDDBABCBCeABDCBBBBBBABBBCCAACBQABBCBCCACEBBDABABCDCCCBCCBBABBB...BE..',
+    'H....HHDFFCBBCBBBBDBABCCBAKCCCUMADCABBBBBCAABBCCADCASABBCCCBBIABCBBBBBBDDCBACBBBABBBB.BE..',
+    'F....HHBEFCBBBBBBBDBABCCBAKCCCSgADCABBBBBCBABBCCACCBXiBBBCCBBIiACGBBBBBDCDCACCCBABBBB..C..',
+    '.....HH..FCBBBBBBCEBACBCCAhCDCMiACCABCCCCCCUACCCCCDCXigBBBDDABiABBAAABBBCDDABCCBABBBC.....',
+    '.....HF..FEDBBBBBCECACBDDApBEDKiDCCBACCCCCBZACDCBBCDEtggBBDCCAAAABABBCBBCDDCABCBBABBBC....',
+    '.....H...FFFBBBBBBCCABADCBTADDGtgACCACCDCCCAOACDBBjCCJAAAABBCBEjgBCABBBBBBEDBAABBBABCD....',
+    '.....H....FFBBBBBBCBBBASBBAAABBAAABBAACCDDCAiOBDCAaABAAAWXABBCCrgiBBUACBBBCDCBAABBAB.EB...',
+    '.....H....FEBBBABBCBCBAgDCGgeBCttgBCAABCADDCiiABCAiggCTtttkABBCBtrlAAeABBBBCCCCAABBB..EB..',
+    '..........FCBBBABBCBCBAktABtllCJttCCAiACCACBAteACBrlgiBBBBBBBBBBBBBBAgABBBBACCCAAABBB..E..',
+    '..........FCBBBABBCDBCAtteCBABAAABAAAtgACABCCgtgBCttKAABABBBBBBBBHBBCiCBBBBACCCABAABB.....',
+    '.........DFCBBBABBBDACAtDBAABBABABBABBtZCCeCCAtteBGZABccBFFEFFDvvvdYBBgABBBACCCABBBAB.....',
+    '.........FEBBBBCABADABBCBBcBdJGFDEFCBAruACCACCatlKBtnnqvvvLAJNGvvvvnPBBDBBABCCABBBBBB.....',
+    '........FFC.BAEEABBCBACBAdvvvsvHADJGqdEtIACtQBCitoBrvvvvqJRRRNRvvvvvAeZEBAABCBAABBBBB.....',
+    '........FE..BAECA.BADCDAhvvvvvDNRRRDvvvtCtCCtkBBttttsvvvvEPPPGvvvvsBttiVBAABBAtpABB.B.....',
+    '.......FD....FDB..BACCreAWvvvvvLRRCvvvvtCttBEttXAttttvqvvvvvvvvsstttttKCABABAtttTBB.B.....',
+    '......FD....EEBB.eAAOABttTLvvvvqVWvvvuttAtttrtttttttttrWVVVVVVVfttttttAAABBAACEttB..B.....',
+    '............EB.B.pAAAiAlttttmLLLLLLNlttoBtttttttttttttttttttttttttttttAQABAiAeMDtt..B.....',
+    '.................tAgAitttttttttttttttttgBtttttttttttttttttttttttttttttBtBBbugiXKIt........',
+    '.................ttgIAtttttttttttttttttiGtttttttttttttttttttttttttttttptABtGggggCt........',
+    '.................ttgOAitttttttttttttttliettttttttttttttttttttttttttttttSBtKggiggCt........',
+    '.................ttiXKCtttttttttttttttgitttttttttttttttttttttttttttttttAttJggMXiCt........',
+    '.................ttjOgApttttttttttttttiMttttttttttttttttttttttttttttttCmttoBggIiCt........',
+    '.................tttIgMDttttttttttttttiEttttttttttttttttttttttttttttttttttjBOiIDtt........',
+    '..................ttpGgAttttttttttttttkgOtttttttttttttttttttttttttttttttttDOOiCtt.........',
+    '...................ttlGBgttttttttttttttjBttttttttttttttttttttttttttttttttAMQDItt..........',
+    '....................ttpBBtttttttttttttttOattttttttttttttttttttttttttttttrABGttt...........',
+    '.....................ttkCtttttttttttttttoAtttttttttttttttttttttttttttttotttttt............',
+    '......................tkIitttttttttttttttltttttttttttttttttttttttttttttEttttt.............',
+    '..........................ttttttttttttttttttttttttttttttttttttttttttttZ.ttt...............',
+    '..........................gttttttttttttttttttttttttttttttttttttttttttj....................',
+    '...........................tttttttttttttttttttttttttttttttttttttttttt.....................',
+    '............................ttttttttttttttttttttttttttttttttttttttttD.....................',
+    '............................tttttttttttttttttttttttttttttttttttttttZ......................',
+    '.............................ktttttttttttZAEKQUttBCrttttttttttttttI.......................',
+    '.............................XtttttttttttBtttttttttCtttttttttttttB........................',
+    '..............................Zttttttttttttpegegkttttttttttttttp..........................',
+    '...............................etttttttttttlgeegjtttttttttttttl...........................',
+    '.................................pttttttttttttttttttttttttttti............................',
+    '..................................pttttttttttttttttttttttttte.............................',
+    '...................................itttttttttttttttttttttti...............................',
+    '.....................................ottttttttttttttttttk.................................',
+    '......................................ktttttttttttttttk...................................',
+    '........................................ttttttttttttp.....................................',
+    '.........................................fttttttttk.......................................',
+    '...........................................ttttttM........................................',
+    '............................................ktti..........................................',
+  ],
+  blink: [[26,56,'t'],[28,56,'t'],[29,56,'t'],[30,56,'t'],[31,56,'t'],[32,56,'t'],[33,56,'t'],[34,56,'t'],[25,57,'t'],[26,57,'t'],[27,57,'t'],[28,57,'t'],[29,57,'t'],[30,57,'t'],[31,57,'t'],[32,57,'t'],[33,57,'t'],[34,57,'t'],[35,57,'t'],[36,57,'t'],[37,57,'t'],[38,57,'t'],[25,58,'t'],[26,58,'t'],[27,58,'t'],[28,58,'t'],[29,58,'t'],[30,58,'t'],[31,58,'t'],[32,58,'t'],[33,58,'t'],[34,58,'t'],[35,58,'t'],[36,58,'t'],[37,58,'t'],[38,58,'t'],[25,59,'t'],[26,59,'t'],[27,59,'t'],[28,59,'t'],[29,59,'t'],[30,59,'t'],[31,59,'t'],[32,59,'t'],[33,59,'t'],[34,59,'t'],[35,59,'t'],[36,59,'t'],[37,59,'t'],[38,59,'t'],[25,60,'t'],[26,60,'t'],[27,60,'t'],[28,60,'t'],[29,60,'t'],[30,60,'t'],[31,60,'t'],[32,60,'t'],[33,60,'t'],[34,60,'t'],[35,60,'t'],[36,60,'t'],[28,61,'t'],[29,61,'t'],[30,61,'t'],[31,61,'t'],[32,61,'t'],[33,61,'t'],[34,61,'t'],[35,61,'t'],[36,61,'t'],[26,58,'A'],[27,59,'A'],[28,59,'A'],[29,59,'A'],[30,59,'A'],[31,59,'A'],[32,59,'A'],[33,59,'A'],[34,59,'A'],[35,59,'A'],[36,59,'A'],[37,58,'A'],[54,55,'t'],[55,55,'t'],[57,55,'t'],[58,55,'t'],[59,55,'t'],[60,55,'t'],[61,55,'t'],[62,55,'t'],[63,55,'t'],[64,55,'t'],[65,55,'t'],[66,55,'t'],[67,55,'t'],[52,56,'t'],[53,56,'t'],[54,56,'t'],[55,56,'t'],[56,56,'t'],[57,56,'t'],[58,56,'t'],[59,56,'t'],[60,56,'t'],[61,56,'t'],[62,56,'t'],[63,56,'t'],[64,56,'t'],[65,56,'t'],[66,56,'t'],[67,56,'t'],[52,57,'t'],[53,57,'t'],[54,57,'t'],[55,57,'t'],[56,57,'t'],[57,57,'t'],[58,57,'t'],[59,57,'t'],[60,57,'t'],[61,57,'t'],[62,57,'t'],[63,57,'t'],[64,57,'t'],[65,57,'t'],[66,57,'t'],[67,57,'t'],[52,58,'t'],[53,58,'t'],[54,58,'t'],[55,58,'t'],[56,58,'t'],[57,58,'t'],[58,58,'t'],[59,58,'t'],[60,58,'t'],[61,58,'t'],[62,58,'t'],[63,58,'t'],[64,58,'t'],[65,58,'t'],[66,58,'t'],[67,58,'t'],[53,59,'t'],[54,59,'t'],[55,59,'t'],[56,59,'t'],[57,59,'t'],[58,59,'t'],[59,59,'t'],[60,59,'t'],[61,59,'t'],[62,59,'t'],[63,59,'t'],[64,59,'t'],[55,60,'t'],[56,60,'t'],[57,60,'t'],[58,60,'t'],[59,60,'t'],[60,60,'t'],[61,60,'t'],[62,60,'t'],[63,60,'t'],[53,57,'A'],[54,58,'A'],[55,58,'A'],[56,58,'A'],[57,58,'A'],[58,58,'A'],[59,58,'A'],[60,58,'A'],[61,58,'A'],[62,58,'A'],[63,58,'A'],[64,58,'A'],[65,58,'A'],[66,57,'A']],
+};
+
 const HERO_LOOK_BASIC = {
   pal: {
     ol: '#0b0a0f',
@@ -177,7 +278,8 @@ const HERO_LOOK_BASIC = {
   head: HERO_HEAD_64,          // 옆얼굴 (움직일 때)
   headFront: HERO_HEAD_FRONT_64,   // 정면 (서 있을 때)
   headFront128: HERO_HEAD_FRONT_128, // (이전 버전, 안 씀)
-  headFront128Img: HERO_HEAD_FRONT_128_IMG, // 128px 정면은 보내 준 그림
+  headFront128Img: HERO_HEAD_FRONT_128_IMG, // 128px 정면 (이전)
+  headFront256Img: HERO_HEAD_FRONT_256_IMG, // 256px 정면: 보내 준 그림 (땀방울 뺌)
   // 가방: 몸과 따로 그리는 부품 (스킬에서 휘두를 수 있게)
   bag(P, S) {
     const [c, g] = Pixel.canvas(9 * S, 9 * S);
@@ -294,12 +396,28 @@ function drawRig(g, look, pose, S = 1) {
   }
   // 가방과 끈은 Player 가 따로 그린다 (rigAnchors 참고)
   R(14 + lean, shY - 3, 4, 3, P.D);   // 목
+  if (S >= 4) { R(15 + lean, shY - 1.5, 2.5, 1.5, P.skinHandLo); R(14 + lean, shY - 3, 4, 0.5, P.ol); }   // 256px: 목 빛과 턱 그늘
   // 머리 (+ 휘날리는 머리카락)
   const hx = 7 + Math.round(lean * 1.1), hy = bob + (pose.headDy || 0) - 1;
-  const hk = (pose.front ? '_headF' : '_head') + S, grid = pose.front ? look.headFront : look.head;
-  const useImg = S > 1 && pose.front && look.headFront128Img;
-  const head = look[hk] || (look[hk] = S === 1 ? gridCanvas(grid, P)
-    : useImg ? gridCanvas(look.headFront128Img.rows, look.headFront128Img.pal) : scale2x(gridCanvas(grid, P)));
+  const img = pose.front && (S >= 4 ? look.headFront256Img : S > 1 ? look.headFront128Img : null);
+  const useImg = !!img, blinkImg = useImg && pose.blink && img.blink;
+  const hk = (pose.front ? (blinkImg ? '_headFB' : '_headF') : '_head') + S, grid = pose.front ? look.headFront : look.head;
+  let head = look[hk];
+  if (!head) {
+    if (useImg) {
+      let rows = img.rows;
+      if (blinkImg) {   // 눈 감은 얼굴: 바꿀 칸만 덮어쓴 사본
+        rows = rows.map(r => [...r]);
+        for (const [x, y, ch] of img.blink) rows[y][x] = ch;
+        rows = rows.map(r => r.join(''));
+      }
+      head = gridCanvas(rows, img.pal);
+    } else {
+      head = gridCanvas(grid, P);
+      for (let k = 1; k < S; k *= 2) head = scale2x(head);   // 2배씩 매끄럽게 키움
+    }
+    look[hk] = head;
+  }
   const fly = pose.hairFly || 0;
   if (fly) {   // 뒤로 흩날리는 머리카락 몇 가닥
     for (let i = 0; i < fly; i++) {
@@ -310,9 +428,10 @@ function drawRig(g, look, pose, S = 1) {
   }
   if (pose.hairUp) R(hx + 5, hy - 1, 2, 1, P.K), R(hx + 10, hy - 1, 2, 1, P.K);   // 떨어질 때 정수리 머리가 살짝 뜸
   // 128px 정면 얼굴은 턱이 짧아서 2칸 내려 목에 붙인다
-  if (useImg) g.drawImage(head, hx * S - 4, (hy + 1) * S - 3);   // 44x45: 가운데와 턱끝을 맞춤
+  if (useImg && S >= 4) g.drawImage(head, hx * S - 9, (hy + 1) * S - 8);   // 90x91: 가운데와 턱끝을 맞춤
+  else if (useImg) g.drawImage(head, hx * S - 4, (hy + 1) * S - 3);   // 44x45: 가운데와 턱끝을 맞춤
   else g.drawImage(head, hx * S, hy * S);
-  if (S > 1 && !pose.front) R(hx + 4.5, hy + 12, 0.5, 1.5, P.D);   // 128px: 귀 안쪽
+  if (S > 1 && !pose.front) Pixel.rect(g, Math.round((hx + 4.5) * S), (hy + 12) * S, S / 2, 1.5 * S, P.D);   // 128px: 귀 안쪽
 
   arm(pose.handF, true);
 }
@@ -366,7 +485,8 @@ function bakeFrame(look, pose, S = 1) {
   b.translate(4 * S, 2 * S); drawRig(b, look, pose, S); b.setTransform(1, 0, 0, 1, 0, 0);
   if (pose.blink) {   // 눈 깜빡임 (정면 얼굴): 눈 자리를 피부로 덮고 감은 눈 선
     const hx = (4 + 7) * S, hy = (2 + (pose.bob || 0) - 1 + (S > 1 ? 1 : 0)) * S;
-    if (S > 1) {   // 128px 정면 그림: 머리 원점 기준 눈 상자 (왼쪽 12~20 / 27~31, 오른쪽 25~33 / 26~30)
+    if (S >= 4) { /* 256px: 머리 그림에서 바로 감은 눈으로 바꿔 그림 (drawRig) */ }
+    else if (S > 1) {   // 128px 정면 그림: 머리 원점 기준 눈 상자 (왼쪽 12~20 / 27~31, 오른쪽 25~33 / 26~30)
       const ox = (4 + 7) * S - 4, oy = (2 + (pose.bob || 0)) * S - 3;
       for (const [ex, ey] of [[12, 28], [25, 27]]) {
         Pixel.rect(b, ox + ex, oy + ey, 9, 3, '#f4e6e0');
