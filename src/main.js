@@ -1,6 +1,9 @@
+// 화면은 1280x720. 배경과 UI 는 640x360 으로 그려 2배로 키우고, 캐릭터만 128px 로 세밀하게 그린다.
+const ZOOM = 2;
 const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-ctx.imageSmoothingEnabled = false;
+const screenCtx = canvas.getContext('2d');
+screenCtx.imageSmoothingEnabled = false;
+const [low, ctx] = Pixel.canvas(VIEW_W, VIEW_H);   // 배경/UI 용 저해상도 캔버스
 
 // 스테이지는 미리 만들어 두고 오갈 때 바꿔 끼운다
 const stages = STAGES.map((_, i) => new SubwayBackground(i));
@@ -11,7 +14,7 @@ const camera = new Camera(VIEW_W, bg.worldW);
 // 주인공 (움직임은 player.js, 그림은 character.js)
 const actor = new Player(200);
 // 주인공 (3등신 확정)
-const heroSprite = new Sprite('hero', 0);
+const heroSprite = new Sprite('hero', 0, 2);   // 128px
 camera.snap(actor.x);
 
 const input = { left: false, right: false };
@@ -23,6 +26,7 @@ addEventListener('keydown', e => {
   if (JUMP_KEYS.includes(e.code)) { if (!e.repeat && !fade.dir) actor.pressJump(); e.preventDefault(); }
   if (DASH_KEYS.includes(e.code)) { if (!e.repeat && !fade.dir) actor.pressDash(); e.preventDefault(); }
   if (e.code === 'KeyH') enterExit();
+  if (e.code === 'KeyJ') actor.swingBag();   // 가방 휘두르기 테스트
   if (e.code === 'KeyT') stages.forEach(s => s.toggleTrain());
   if (e.code === 'F1') { debug = !debug; e.preventDefault(); }
 });
@@ -221,7 +225,9 @@ function frame(now) {
 
   const camX = Math.round(camera.x);
   bg.drawBack(ctx, camX);
-  actor.draw(ctx, camX, heroSprite);
+  screenCtx.drawImage(low, 0, 0, VIEW_W * ZOOM, VIEW_H * ZOOM);
+  actor.draw(screenCtx, camX, heroSprite, ZOOM);
+  ctx.clearRect(0, 0, VIEW_W, VIEW_H);
   bg.drawFront(ctx, camX);
   // 맵 바깥은 검게
   ctx.fillStyle = '#000';
@@ -249,6 +255,7 @@ function frame(now) {
     ctx.fillStyle = '#fff'; ctx.font = '10px monospace';
     ctx.fillText(`cam ${camX}  x ${Math.round(actor.x)}  world ${bg.worldW}  pad ${camera.endPad}`, 8, 350);
   }
+  screenCtx.drawImage(low, 0, 0, VIEW_W * ZOOM, VIEW_H * ZOOM);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

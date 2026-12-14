@@ -35,6 +35,31 @@ const HERO_HEAD_64 = [
   '.........DDD......',
 ];
 
+// 정면 얼굴 (서 있을 때)
+const HERO_HEAD_FRONT_64 = [
+  '.....KKKKKKKK.....',
+  '...KKKKKKKKKKKK...',
+  '..KKKHHHHHHHHKKK..',
+  '.KKKHLLLLLLLLHKKK.',
+  '.KKHHHHHHHHHHHHKK.',
+  'KKKHHHHHHHHHHHHKKK',
+  'KKKKHHHHHHHHHHKKKK',
+  'KKKKKKKKKKKKKKKKKK',
+  'KKKKKKKKKKKKKKKKKK',
+  'KKKKKSKKSKKKSKKKKK',
+  'KKKSSSKSSSSKSSSKKK',
+  'KKSEEESSSSSSEEESKK',
+  'KMSSGWESSSSEWGSSMK',
+  'KMSSSSSSSSSSSSSSMK',
+  '.KSSSSSSSSSSSSSSK.',
+  '.KSSSSSSSSSSSSSSK.',
+  '..KSSSSSSSSSSSSK..',
+  '..KMSSSSSRSSSSMK..',
+  '...DMSSSSSSSSMD...',
+  '.....DMMSSMMD.....',
+  '.......DDDD.......',
+];
+
 const HERO_LOOK_BASIC = {
   pal: {
     ol: '#0b0a0f',
@@ -47,7 +72,17 @@ const HERO_LOOK_BASIC = {
     pants: ['#3a3d47', '#2b2d35', '#202228'], shoe: '#121216', shoeHi: '#3a3c46',
     bag: ['#9a5650', '#7a423d', '#5a2f2d'], strap: '#6e3a36', skinHand: '#f3e6df', skinHandLo: '#d6bdb4',
   },
-  head: HERO_HEAD_64,
+  head: HERO_HEAD_64,          // 옆얼굴 (움직일 때)
+  headFront: HERO_HEAD_FRONT_64,   // 정면 (서 있을 때)
+  // 가방: 몸과 따로 그리는 부품 (스킬에서 휘두를 수 있게)
+  bag(P, S) {
+    const [c, g] = Pixel.canvas(9 * S, 9 * S);
+    Pixel.dither(g, S, S, 7 * S, 7 * S, P.bag);
+    Pixel.rect(g, S, 3 * S, 7 * S, S, P.bag[2]);
+    Pixel.rect(g, 6 * S, 4 * S, S, 2 * S, '#d8d2c8');
+    if (S > 1) Pixel.rect(g, 2 * S, 2 * S, 5 * S, 1, P.bag[0]);
+    return outlined(c, P.ol);
+  },
 
   // 몸통: (14S x 22S) 캔버스. 셔츠 깃 끝이 뾰족하고 넥타이가 허리까지 길게 내려옴
   torso(P, S) {
@@ -153,15 +188,12 @@ function drawRig(g, look, pose, S = 1) {
     const k = 1 - row / th, src = Math.min(22 * S - 1, Math.floor(row * 22 * S / th));
     g.drawImage(t, 0, src, 14 * S, 1, Math.round((9 + lean * k) * S), shY * S + row, 14 * S, 1);
   }
-  // 크로스백: 뒤쪽 어깨에서 앞쪽 엉덩이로 끈이 내려오고, 가방은 앞 허리춤에 달림. 움직이면 살짝 흔들림
-  const bx = 15 + lean * 0.3 - (pose.bagSwing || 0), by = 39 + sq;
-  L(11 + lean, shY, bx + 1, by, 1.5, P.strap);
-  Pixel.dither(g, Math.round(bx * S), Math.round(by * S), 7 * S, 7 * S, P.bag);
-  R(bx, by + 2, 7, 1, P.bag[2]); R(bx + 5, by + 3, 1, 2, '#d8d2c8');
+  // 가방과 끈은 Player 가 따로 그린다 (rigAnchors 참고)
   R(14 + lean, shY - 3, 4, 3, P.D);   // 목
   // 머리 (+ 휘날리는 머리카락)
   const hx = 7 + Math.round(lean * 1.1), hy = bob + (pose.headDy || 0) - 1;
-  const head = look['_head' + S] || (look['_head' + S] = S === 1 ? gridCanvas(look.head, P) : scale2x(gridCanvas(look.head, P)));
+  const hk = (pose.front ? '_headF' : '_head') + S, grid = pose.front ? look.headFront : look.head;
+  const head = look[hk] || (look[hk] = S === 1 ? gridCanvas(grid, P) : scale2x(gridCanvas(grid, P)));
   const fly = pose.hairFly || 0;
   if (fly) {   // 뒤로 흩날리는 머리카락 몇 가닥
     for (let i = 0; i < fly; i++) {
@@ -172,17 +204,35 @@ function drawRig(g, look, pose, S = 1) {
   }
   if (pose.hairUp) R(hx + 5, hy - 1, 2, 1, P.K), R(hx + 10, hy - 1, 2, 1, P.K);   // 떨어질 때 정수리 머리가 살짝 뜸
   g.drawImage(head, hx * S, hy * S);
-  if (S > 1) {   // 128px 얼굴 디테일: 눈 반사광, 코선, 귀 안쪽
-    R(hx + 15.5, hy + 11, 0.5, 0.5, P.W);
-    R(hx + 4.5, hy + 12, 0.5, 1.5, P.D);
-  }
+  if (S > 1 && !pose.front) R(hx + 4.5, hy + 12, 0.5, 1.5, P.D);   // 128px: 귀 안쪽
+  if (S > 1 && pose.front) { R(hx + 8.5, hy + 14, 0.5, 1.5, P.D); }  // 128px: 정면 콧날
   arm(pose.handF, true);
+}
+
+// 가방 끈이 걸리는 어깨와 가방이 매달리는 앞 허리 위치 (64px 기준, 스프라이트 캔버스 좌표)
+function rigAnchors(pose) {
+  const sq = pose.squash || 0, bob = (pose.bob || 0) + sq, lean = pose.lean || 0;
+  return {
+    shoulder: { x: 4 + 11 + lean, y: 2 + 23 + bob },
+    hip: { x: 4 + 15 + lean * 0.3 + 3.5, y: 2 + 39 + sq },
+  };
+}
+
+// 외곽선 두르기
+function outlined(src, color) {
+  const W = src.width, H = src.height;
+  const [sil, s] = Pixel.canvas(W, H);
+  s.drawImage(src, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = color; s.fillRect(0, 0, W, H);
+  const [out, o] = Pixel.canvas(W, H);
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) o.drawImage(sil, dx, dy);
+  o.drawImage(src, 0, 0);
+  return out;
 }
 
 // ---- 자세 모음 ----
 const STAND = { footB: { x: 13, y: 63 }, footF: { x: 19, y: 63 }, handB: { x: -2, y: 15 }, handF: { x: 2, y: 15 } };
 const POSES = {
-  idle: i => ({ ...STAND, bob: i >= 2 ? 1 : 0, blink: i === 3 }),
+  idle: i => ({ ...STAND, bob: i >= 2 ? 1 : 0, blink: i === 3, front: true }),
   walk: i => {
     const p = (i / 6) * Math.PI * 2, s = Math.sin(p), c = Math.cos(p);
     return {
@@ -206,10 +256,12 @@ function bakeFrame(look, pose, S = 1) {
   const W = 40 * S, H = 68 * S;
   const [body, b] = Pixel.canvas(W, H);
   b.translate(4 * S, 2 * S); drawRig(b, look, pose, S); b.setTransform(1, 0, 0, 1, 0, 0);
-  if (pose.blink) {   // 눈 깜빡임: 눈 자리를 피부로 덮고 선 하나
+  if (pose.blink) {   // 눈 깜빡임 (정면 얼굴): 눈 자리를 피부로 덮고 감은 눈 선
     const hx = (4 + 7) * S, hy = (2 + (pose.bob || 0) - 1) * S;
-    Pixel.rect(b, hx + 6 * S, hy + 11 * S, 3 * S, 2 * S, look.pal.S); Pixel.rect(b, hx + 13 * S, hy + 11 * S, 4 * S, 2 * S, look.pal.S);
-    Pixel.rect(b, hx + 6 * S, hy + 11 * S, 3 * S, S, look.pal.E); Pixel.rect(b, hx + 13 * S, hy + 11 * S, 4 * S, S, look.pal.E);
+    for (const ex of [2, 11]) {
+      Pixel.rect(b, hx + ex * S, hy + 11 * S, 5 * S, 2 * S, look.pal.S);
+      Pixel.rect(b, hx + (ex + 1) * S, hy + 12 * S, 3 * S, S, look.pal.E);
+    }
   }
   const [sil, s] = Pixel.canvas(W, H);
   s.drawImage(body, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = look.pal.ol; s.fillRect(0, 0, W, H);
@@ -234,10 +286,15 @@ class Sprite {
   // S = 1: 64px, S = 2: 128px
   constructor(charId, formIndex = 0, S = 1) {
     const look = CHARACTERS[charId].forms[formIndex].look;
-    this.S = S; this.anims = {};
-    for (const [name, n] of Object.entries(ANIMS))
+    this.S = S; this.anims = {}; this.anchors = {};
+    for (const [name, n] of Object.entries(ANIMS)) {
       this.anims[name] = Array.from({ length: n }, (_, i) => bakeFrame(look, POSES[name](i), S));
+      this.anchors[name] = Array.from({ length: n }, (_, i) => rigAnchors(POSES[name](i)));
+    }
+    this.bag = look.bag(look.pal, S);
+    this.strapColor = look.pal.strap;
   }
+  anchor(anim, t) { const a = this.anchors[anim]; return a[Math.floor(t) % a.length]; }
   frame(anim, t) { const a = this.anims[anim]; return a[Math.floor(t) % a.length]; }
   // footX/footY: 발바닥 위치
   drawImg(ctx, img, footX, footY, facing, alpha = 1) {
