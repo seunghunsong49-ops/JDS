@@ -58,7 +58,8 @@ let bannerMsg = null;
 function manuscriptSprite(text, color = '#eef6ff') {
   const key = 'ms' + text + color;
   if (titleCache[key]) return titleCache[key];
-  const chars = [...text], cell = 28, band = 5, n = chars.length;
+  const chars = [...text], n = chars.length, band = 5;
+  const cell = Math.min(28, Math.floor((VIEW_W - 30) / n));   // 긴 제목은 칸을 줄여 화면에 맞춘다
   const W = n * cell + 1, H = cell + band * 2 + 1;
   const [m, mctx] = Pixel.canvas(W, H);
   mctx.fillStyle = color;
@@ -68,7 +69,7 @@ function manuscriptSprite(text, color = '#eef6ff') {
   for (let i = 0; i <= n; i++) mctx.fillRect(i * cell, band, 1, cell);
   mctx.fillRect(0, 0, 1, H); mctx.fillRect(W - 1, 0, 1, H);
   // 글자: 칸 가운데
-  mctx.font = 'bold 20px sans-serif'; mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
+  mctx.font = `bold ${Math.round(cell * 0.72)}px sans-serif`; mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
   chars.forEach((ch, i) => { if (ch.trim()) mctx.fillText(ch, i * cell + cell / 2 + 0.5, band + cell / 2 + 1.5); });
   const img = mctx.getImageData(0, 0, W, H), d = img.data;
   for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 120 ? 255 : 0;

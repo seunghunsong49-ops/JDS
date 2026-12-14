@@ -27,7 +27,7 @@ const CAR_COUNT = 3;          // 스테이지 하나당 객차 수
 // 뒤로 갈수록 꺼진 형광등과 깨진 창이 늘어난다.
 const STAGES = [
   { name: '스테이지 1', title: '3807번 칸', cars: '1~3호차', seed: 303, crack: 0.16, hole: 0.27, lightOff: 0.10 },
-  { name: '스테이지 2', title: '4~6호차', cars: '4~6호차', seed: 606, crack: 0.20, hole: 0.40, lightOff: 0.30, exit: true },
+  { name: '스테이지 2', title: '멸망한 세계에서 살아남는 세 가지 방법', cars: '4~6호차', seed: 606, crack: 0.20, hole: 0.40, lightOff: 0.30, exit: true },
 ];
 let CUR = STAGES[0];   // 지금 그리고 있는 스테이지 설정
 
