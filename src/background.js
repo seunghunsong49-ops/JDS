@@ -21,7 +21,7 @@ const CAR_LAYOUT = [
   ['seat', 280, 7], ['door', 72], ['seat', 280, 7], ['door', 72], ['seat', 144, 3], ['end', 48],
 ];
 const CAR_W = CAR_LAYOUT.reduce((s, p) => s + p[1], 0);
-const CAR_COUNT = 3;
+const CAR_COUNT = 6;          // 객차 수 (늘리면 맵이 길어짐)
 const WORLD_W = CAR_W * CAR_COUNT;
 
 // 밤 지하철 팔레트: 채도 낮은 푸른 회색, 어두운 남색 좌석, 차가운 형광등
