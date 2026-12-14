@@ -108,6 +108,59 @@ const HERO_HEAD_FRONT_128 = [
   '....................................',
 ];
 
+// 128px 정면 얼굴 (44x45): 보내 준 픽셀 머리 그림을 이 크기로 줄이고 색을 정리한 뒤 눈/코/입을 또렷하게 다시 찍음.
+// 원본 축소본은 tools/ref/hero_head_front_128.png
+const HERO_HEAD_FRONT_128_IMG = {
+  pal: { a: '#241f25', b: '#1c171e', c: '#1b161c', d: '#110d11', e: '#181318', f: '#141015', g: '#090608', h: '#0e0a0d', i: '#000000', j: '#0d090c', k: '#433b3e', l: '#afa09c', m: '#140e14', n: '#ece8ec', o: '#ffffff', p: '#1e1a20', q: '#5c5a62', r: '#edded7', s: '#fdede4', t: '#fdefe7', u: '#967876', v: '#dec8c2', w: '#8c6464' },
+  rows: [
+    '..............aaaabccccd.efdd...............',
+    '.............bgghhhebbccddeccccc............',
+    '...........afigeffccbeffefhhfcbaa...........',
+    '..........chdebcbccbbbbejdhhjecbaag.........',
+    '.........cfabbbbbcfffeeejjhhhebaaka.........',
+    '........eakacbbbedhfeedhhhhhhffaaaace.......',
+    '......aaaaaacbbbffebedffcedhfcccbabccac.....',
+    '....eaehfeaabbbbbbbbecbbbbefhfefdecccaka....',
+    '...aa..bacaaaabbbbbbccbbbbbcehdchjdccbkke...',
+    '..ab..aacccaaabbbbbbefbbeebbcfjefjhfaaaaa...',
+    '.ab..akbcbbbbbkbbaaffcbcdhebbbeecdeahabceb..',
+    '.e..akacbbbcfcaaaacdabadjjfbbbbbcadaehefhc..',
+    'a...kacfcbbfecbbafjebbcjhjhbaabbfaajjjdcddc.',
+    '...akcddccedcbbcdjfcccfjdedaaaacdfahjjjffge.',
+    '...kahjfccdfcbcfjhccebhjdcehaecefhejjjjjegfb',
+    '..kadjhccfdcfcfjjjefefhjdecddefcdjhfjjjgdfjc',
+    '..kejjdcehdcfehjjhchfhhjhfefjfhefjjgjjjgjcec',
+    '.kaf.jdcfjdeddjjjhfjfhhjjfhfjhhjddjgjjjggfed',
+    '.af.ajfejjfejjjgjjhjfjjjjhhdjjjjhhjgjjjjghed',
+    '.a..ajfegjfejjjgjjjjdjgjgjhjjjjjjgjgjggjggec',
+    'a..cajfegjdejjjghjjjhjjggjjjgjjjjjgggggjggh.',
+    'a..kajfhjjhfgjbafjjjgjhggbhhggjhjjhjghgjggh.',
+    'k..aajdjhjhfjhakfgjjggdghkhdhjedggdfjdgggif.',
+    '..kaahhjfjjdkdakdghhjedhfkkhfjkdaghedjhgjg..',
+    '..k.abjgdjjbkaalcghfhkddkalkjjakgjjdbjjggf..',
+    '..k..ajgjhgkdkdkbgjffkkfkaklkjklkkdjdfgggf..',
+    '.....cjghdjlklkkkckhhblcllakajjdbakjgddig.a.',
+    '....acjggfglaaadfhlkaellkmmmmmmmmmajgdjggg..',
+    '....a.gcgddemmmmmmmmmkkllmnnopqnnmlgghkfgj..',
+    '...a..bh.dalmnnopqnnmlrlstnnqpqnnsljgbll.g..',
+    '......c.l.llsnnqpqnnussssssvvvvvsslaklkl....',
+    '........rlksssvvvvvkusssssssssssssrkllll....',
+    '........rlklssssssrlussssssssssssslrllll....',
+    '........rrlkssssssrlusssssssssssssrslkkr....',
+    '.........rlkrsssssslussssssssssrrsslakl.....',
+    '..........rllssssssrussssssssssllsrrrr......',
+    '.............rssssssssssssssssslrslrr.......',
+    '.............lsssssssssssssssssssl.g........',
+    '..............rsssssllrrlrssssssl...........',
+    '..............lssssswwwwwwsssssr............',
+    '...............lsssssrrrssssssr.............',
+    '.................rssssssssssrl..............',
+    '..................rsssssssrl................',
+    '...................rrssssr..................',
+    '.....................rrr....................',
+  ],
+};
+
 const HERO_LOOK_BASIC = {
   pal: {
     ol: '#0b0a0f',
@@ -123,7 +176,8 @@ const HERO_LOOK_BASIC = {
   },
   head: HERO_HEAD_64,          // 옆얼굴 (움직일 때)
   headFront: HERO_HEAD_FRONT_64,   // 정면 (서 있을 때)
-  headFront128: HERO_HEAD_FRONT_128, // 128px 정면은 전용 그림
+  headFront128: HERO_HEAD_FRONT_128, // (이전 버전, 안 씀)
+  headFront128Img: HERO_HEAD_FRONT_128_IMG, // 128px 정면은 보내 준 그림
   // 가방: 몸과 따로 그리는 부품 (스킬에서 휘두를 수 있게)
   bag(P, S) {
     const [c, g] = Pixel.canvas(9 * S, 9 * S);
@@ -243,8 +297,9 @@ function drawRig(g, look, pose, S = 1) {
   // 머리 (+ 휘날리는 머리카락)
   const hx = 7 + Math.round(lean * 1.1), hy = bob + (pose.headDy || 0) - 1;
   const hk = (pose.front ? '_headF' : '_head') + S, grid = pose.front ? look.headFront : look.head;
+  const useImg = S > 1 && pose.front && look.headFront128Img;
   const head = look[hk] || (look[hk] = S === 1 ? gridCanvas(grid, P)
-    : pose.front && look.headFront128 ? gridCanvas(look.headFront128, P) : scale2x(gridCanvas(grid, P)));
+    : useImg ? gridCanvas(look.headFront128Img.rows, look.headFront128Img.pal) : scale2x(gridCanvas(grid, P)));
   const fly = pose.hairFly || 0;
   if (fly) {   // 뒤로 흩날리는 머리카락 몇 가닥
     for (let i = 0; i < fly; i++) {
@@ -255,7 +310,8 @@ function drawRig(g, look, pose, S = 1) {
   }
   if (pose.hairUp) R(hx + 5, hy - 1, 2, 1, P.K), R(hx + 10, hy - 1, 2, 1, P.K);   // 떨어질 때 정수리 머리가 살짝 뜸
   // 128px 정면 얼굴은 턱이 짧아서 2칸 내려 목에 붙인다
-  g.drawImage(head, hx * S, (hy + (S > 1 && pose.front ? 1 : 0)) * S);
+  if (useImg) g.drawImage(head, hx * S - 4, (hy + 1) * S - 3);   // 44x45: 가운데와 턱끝을 맞춤
+  else g.drawImage(head, hx * S, hy * S);
   if (S > 1 && !pose.front) R(hx + 4.5, hy + 12, 0.5, 1.5, P.D);   // 128px: 귀 안쪽
 
   arm(pose.handF, true);
@@ -310,10 +366,11 @@ function bakeFrame(look, pose, S = 1) {
   b.translate(4 * S, 2 * S); drawRig(b, look, pose, S); b.setTransform(1, 0, 0, 1, 0, 0);
   if (pose.blink) {   // 눈 깜빡임 (정면 얼굴): 눈 자리를 피부로 덮고 감은 눈 선
     const hx = (4 + 7) * S, hy = (2 + (pose.bob || 0) - 1 + (S > 1 ? 1 : 0)) * S;
-    if (S > 1) {   // 128px 전용 얼굴을 덮고 감은 눈 선
-      for (const [ex, ew, ey] of [[8, 7, 22], [20, 8, 20]]) {   // 눈마다 높이가 다름 (기울어진 얼굴)
-        Pixel.rect(b, hx + ex, hy + ey, ew, 5, look.pal.S);
-        Pixel.rect(b, hx + ex, hy + ey + 2, ew, 1, look.pal.E);
+    if (S > 1) {   // 128px 정면 그림: 머리 원점 기준 눈 상자 (왼쪽 12~20 / 27~31, 오른쪽 25~33 / 26~30)
+      const ox = (4 + 7) * S - 4, oy = (2 + (pose.bob || 0)) * S - 3;
+      for (const [ex, ey] of [[12, 28], [25, 27]]) {
+        Pixel.rect(b, ox + ex, oy + ey, 9, 3, '#f4e6e0');
+        Pixel.rect(b, ox + ex, oy + ey + 1, 9, 1, '#1a1418');
       }
     } else for (const ex of [2, 11]) {
       Pixel.rect(b, hx + ex * S, hy + 11 * S, 5 * S, 2 * S, look.pal.S);
