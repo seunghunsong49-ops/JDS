@@ -17,6 +17,7 @@ let debug = false;
 const keys = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 addEventListener('keydown', e => {
   if (keys[e.code]) { input[keys[e.code]] = true; e.preventDefault(); }
+  if (e.code === 'KeyH') enterExit();
   if (e.code === 'KeyT') stages.forEach(s => s.toggleTrain());
   if (e.code === 'F1') { debug = !debug; e.preventDefault(); }
 });
@@ -57,11 +58,31 @@ const actorMaxX = () => (bg.exitX !== null ? bg.exitX : bg.worldW - actor.w / 2)
 function checkStageExit(dir) {
   if (fade.dir) return;
   const atRight = actor.x >= actorMaxX() - 0.5, atLeft = actor.x <= actor.w / 2 + 0.5;
-  // 출구 문: 다음 스테이지는 아직 없으므로 안내만 띄우고 문 앞으로 돌려보낸다
-  if (dir > 0 && atRight && bg.exitX !== null) { Object.assign(fade, { dir: 1, next: stageIndex, enterX: bg.exitX - 120, msg: '다음 스테이지 준비 중' }); return; }
   if (dir > 0 && atRight && stageIndex < stages.length - 1) Object.assign(fade, { dir: 1, next: stageIndex + 1, enterX: 60 });
   if (dir < 0 && atLeft && stageIndex > 0) Object.assign(fade, { dir: 1, next: stageIndex - 1, enterX: stages[stageIndex - 1].worldW - 60 });
 }
+// 출구 문 앞에 서면 "H를 눌러 들어가기" 안내가 뜨고, H 를 누르면 다음 스테이지로
+const nearExit = () => !fade.dir && bg.exitX !== null && Math.abs(actor.x - bg.exitX) < 28;
+function enterExit() {
+  if (!nearExit()) return;
+  // 다음 스테이지가 아직 없으므로 안내만 띄우고 문 앞으로 돌려보낸다
+  Object.assign(fade, { dir: 1, next: stageIndex, enterX: bg.exitX - 120, msg: '다음 스테이지 준비 중' });
+}
+function drawExitPrompt() {
+  if (!nearExit()) return;
+  const text = 'H를 눌러 들어가기';
+  const bob = Math.round(Math.sin(performance.now() / 250) * 1.5);
+  const cx = Math.round(actor.x - camera.x), y = FLOOR_Y - actor.h - 22 + bob;
+  ctx.font = '10px monospace';
+  const tw = Math.ceil(ctx.measureText(text).width) + 22;
+  ctx.fillStyle = 'rgba(8,10,16,0.85)'; ctx.fillRect(cx - tw / 2, y - 9, tw, 16);
+  ctx.strokeStyle = '#e2f6ff'; ctx.strokeRect(cx - tw / 2 + 0.5, y - 8.5, tw - 1, 15);
+  // 키 모양 H
+  ctx.fillStyle = '#e2f6ff'; ctx.fillRect(cx - tw / 2 + 4, y - 6, 11, 11);
+  ctx.fillStyle = '#0b0d14'; ctx.fillText('H', cx - tw / 2 + 6, y + 3);
+  ctx.fillStyle = '#e2f6ff'; ctx.fillText(text, cx - tw / 2 + 18, y + 3);
+}
+
 function updateFade(dt) {
   if (!fade.dir) return;
   fade.t += fade.dir * dt / 0.35;
@@ -99,6 +120,7 @@ function frame(now) {
   if (camX < 0) ctx.fillRect(0, 0, -camX, VIEW_H);
   const right = bg.worldW - camX;
   if (right < VIEW_W) ctx.fillRect(right, 0, VIEW_W - right, VIEW_H);
+  drawExitPrompt();
   drawMinimap();
   if (banner > 0) {
     ctx.globalAlpha = Math.min(1, banner / 0.5);
