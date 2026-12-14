@@ -54,6 +54,35 @@ const fade = { t: 0, dir: 0, next: 0, enterX: 0 };
 let banner = 2.5;   // 스테이지 이름 표시 시간
 let bannerMsg = null;
 
+// 원고지 제목: 한 글자씩 네모 칸에 넣고, 위아래로 원고지 특유의 좁은 띠를 둔다. 선과 글자는 같은 색.
+function manuscriptSprite(text, color = '#eef6ff') {
+  const key = 'ms' + text + color;
+  if (titleCache[key]) return titleCache[key];
+  const chars = [...text], cell = 28, band = 5, n = chars.length;
+  const W = n * cell + 1, H = cell + band * 2 + 1;
+  const [m, mctx] = Pixel.canvas(W, H);
+  mctx.fillStyle = color;
+  // 가로줄: 위 띠, 칸 위, 칸 아래, 아래 띠
+  for (const y of [0, band, band + cell, H - 1]) mctx.fillRect(0, y, W, 1);
+  // 세로줄: 칸 경계 (띠 구간은 바깥 테두리만)
+  for (let i = 0; i <= n; i++) mctx.fillRect(i * cell, band, 1, cell);
+  mctx.fillRect(0, 0, 1, H); mctx.fillRect(W - 1, 0, 1, H);
+  // 글자: 칸 가운데
+  mctx.font = 'bold 20px sans-serif'; mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
+  chars.forEach((ch, i) => { if (ch.trim()) mctx.fillText(ch, i * cell + cell / 2 + 0.5, band + cell / 2 + 1.5); });
+  const img = mctx.getImageData(0, 0, W, H), d = img.data;
+  for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 120 ? 255 : 0;
+  mctx.putImageData(img, 0, 0);
+  // 어두운 테두리
+  const [o, octx] = Pixel.canvas(W, H);
+  octx.drawImage(m, 0, 0); octx.globalCompositeOperation = 'source-in';
+  octx.fillStyle = '#05070c'; octx.fillRect(0, 0, W, H);
+  const [c, cctx] = Pixel.canvas(W + 2, H + 3);
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [-1, 1], [1, -1], [-1, -1], [0, 2], [1, 2]]) cctx.drawImage(o, 1 + dx, 1 + dy);
+  cctx.drawImage(m, 1, 1);
+  return (titleCache[key] = c);
+}
+
 // 제목 글자: 번지지 않게 알파를 0/1 로 자르고 어두운 테두리를 두른다 (한 번 만들면 재사용)
 const titleCache = {};
 function titleSprite(text, font, color = '#eef6ff') {
@@ -201,11 +230,11 @@ function frame(now) {
       const m = titleSprite(bannerMsg, 'bold 16px sans-serif');
       ctx.drawImage(m, Math.round((VIEW_W - m.width) / 2), 48);
     } else {
-      // 위: 작은 "스테이지 1", 아래: 큰 "3807번 칸"
+      // 위: 작은 "스테이지 1", 아래: 원고지 칸에 넣은 "3807번 칸"
       const small = titleSprite(bg.stage.name, 'bold 12px sans-serif', '#9fb4d8');
-      const big = titleSprite(bg.stage.title, 'bold 28px sans-serif');
+      const big = manuscriptSprite(bg.stage.title);
       ctx.drawImage(small, Math.round((VIEW_W - small.width) / 2), 40);
-      ctx.drawImage(big, Math.round((VIEW_W - big.width) / 2), 40 + small.height);
+      ctx.drawImage(big, Math.round((VIEW_W - big.width) / 2), 40 + small.height + 2);
     }
     ctx.globalAlpha = 1;
   }
