@@ -1,16 +1,10 @@
-// 캐릭터를 부드럽게 따라가는 카메라. 화면(640px)은 맵 전체의 일부만 보여준다.
+// 화면(640px)은 맵 전체의 일부만 보여준다. 지금은 캐릭터 없이 방향키로 카메라를 움직인다.
 class Camera {
-  constructor(viewW, worldW) { this.viewW = viewW; this.worldW = worldW; this.x = 0; this.look = 0; }
+  constructor(viewW, worldW) { this.viewW = viewW; this.worldW = worldW; this.x = 0; this.vx = 0; }
 
-  follow(player, dt) {
-    // 바라보는 방향으로 화면을 조금 더 열어준다
-    this.look += (player.facing * 70 - this.look) * Math.min(1, dt * 2.5);
-    const target = player.x - this.viewW / 2 + this.look;
-    this.x += (target - this.x) * Math.min(1, dt * 6);
-    this.x = Math.max(0, Math.min(this.worldW - this.viewW, this.x));
-  }
-
-  snap(player) {
-    this.x = Math.max(0, Math.min(this.worldW - this.viewW, player.x - this.viewW / 2));
+  update(dt, dir) {
+    const speed = 220;
+    this.vx += (dir * speed - this.vx) * Math.min(1, dt * 6);   // 부드럽게 가속/감속
+    this.x = Math.max(0, Math.min(this.worldW - this.viewW, this.x + this.vx * dt));
   }
 }
